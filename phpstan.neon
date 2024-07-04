@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+
+    paths:
+        - app/
+
+    level: 7
+
+    ignoreErrors:
+        -
+            message: '#Method (App\\Http\\Controllers\\\w+Controller::\w+\(\)) has no return type specified\.#'
+            path: app/Http/Controllers/*
