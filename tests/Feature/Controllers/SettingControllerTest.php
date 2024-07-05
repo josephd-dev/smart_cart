@@ -67,4 +67,16 @@ class SettingControllerTest extends TestCase
             'tag5' => $payload['tag5'],
         ]);
     }
+
+    public function testDeleteSetting()
+    {
+        $user = User::factory()->create();
+        $setting = Setting::factory()->create();
+
+        $response = $this->actingAs($user)->delete('setting/delete');
+
+        $this->assertDatabaseMissing('settings', [
+            'id' => $response->json('data.id'),
+        ]);
+    }
 }

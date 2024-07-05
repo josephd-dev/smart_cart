@@ -40,4 +40,17 @@ class SettingController extends Controller
             ],
         ]);
     }
+
+    public function delete()
+    {
+        $setting = Setting::first();
+        $setting->delete();
+
+        return response()->json([
+            'error' => false,
+            'data' => [
+                'setting' => $setting->id,
+            ],
+        ]);
+    }
 }
