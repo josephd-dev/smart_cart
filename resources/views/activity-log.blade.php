@@ -91,19 +91,19 @@
                             </div>
                             <div>
                                 <label for="tier-2" class="block mb-2 text-sm font-medium text-gray-900 ">Level 2</label>
-                                <input type="number" name="tier-2" id="tier-2" placeholder="Numer of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
+                                <input type="number" name="tier-2" id="tier-2" placeholder="Number of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
                             </div>
                             <div>
                                 <label for="tier-3" class="block mb-2 text-sm font-medium text-gray-900 ">Level 3</label>
-                                <input type="number" name="tier-3" id="tier-3" placeholder="Numer of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
+                                <input type="number" name="tier-3" id="tier-3" placeholder="Number of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
                             </div>
                             <div>
                                 <label for="tier-4" class="block mb-2 text-sm font-medium text-gray-900 ">Level 4</label>
-                                <input type="number" name="tier-4" id="tier-4" placeholder="Numer of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
+                                <input type="number" name="tier-4" id="tier-4" placeholder="Number of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
                             </div>
                             <div>
                                 <label for="tier-5" class="block mb-2 text-sm font-medium text-gray-900 ">Level 5</label>
-                                <input type="number" name="tier-5" id="tier-5" placeholder="Numer of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
+                                <input type="number" name="tier-5" id="tier-5" placeholder="Number of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
                             </div>
                             
                             <button type="submit" id="saveButton" class="w-full text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center flex justify-center items-center">
