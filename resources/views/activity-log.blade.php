@@ -1,13 +1,26 @@
-
+<header>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+</header>
     <style>
         .spinner {
-            border: 4px solid rgba(0, 0, 0, 0.1);
-            border-left-color: #6366f1;
+          
             border-radius: 50%;
             width: 24px;
             height: 24px;
             animation: spin 1s linear infinite;
         }
+        .spinner-table{
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #6366f1;
+        }
+        .spinner-button{
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-left-color: white;
+        }
+        .hidden-spinner{
+            display: none !important
+        }
+        
 
         @keyframes spin {
             to { transform: rotate(360deg); }
@@ -37,12 +50,11 @@
                     <div id="logs-container" class="bg-white shadow-md rounded-lg py-2">
                         <table class="min-w-full divide-y divide-gray-200">
                             <tbody id="logs-tbody" class="bg-white divide-y divide-gray-200">
-                                <!-- Initial static data -->
                                 <!-- More data will be appended here -->
                             </tbody>
                         </table>
-                        <div id="loading-spinner" class="flex justify-center py-4 hidden">
-                            <div class="spinner"></div>
+                        <div id="loading-spinner" class="flex justify-center py-4 hidden-spinner">
+                            <div class="spinner spinner-table"></div>
                         </div>
                     </div>
                 </div>
@@ -94,7 +106,11 @@
                                 <input type="number" name="tier-5" id="tier-5" placeholder="Numer of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
                             </div>
                             
-                            <button type="submit" class="w-full text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center ">Save</button>
+                            <button type="submit" id="saveButton" class="w-full text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center flex justify-center items-center">
+
+                                    <span id="save-button">Save</span>
+                                    <div class="spinner spinner-button hidden" id="button-spinner"></div>
+                            </button>
                             
                         </form>
                     </div>
@@ -105,199 +121,155 @@
 </div>
 </x-app-layout>
 
-
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-
-        const modalOpenButton = document.getElementById("setting-modal-opener")
-        const modalCloseButton = document.getElementById("setting-modal-close")
-        const modalComponent = document.getElementById("modal-component")
-
-        document.getElementById('tiers-form').addEventListener('submit', function(event) {
-        event.preventDefault(); 
-        
-        const tier1 = document.getElementById('tier-1').value;
-        const tier2 = document.getElementById('tier-2').value;
-        const tier3 = document.getElementById('tier-3').value;
-        const tier4 = document.getElementById('tier-4').value;
-        const tier5 = document.getElementById('tier-5').value;
-        
-        console.log('Tier 1:', tier1);
-        console.log('Tier 2:', tier2);
-        console.log('Tier 3:', tier3);
-        console.log('Tier 4:', tier4);
-        console.log('Tier 5:', tier5);
-    });
-
-        modalOpenButton.addEventListener("click", ()=>{
-            modalComponent.classList.remove("hidden")
-        })
-        modalCloseButton.addEventListener("click", ()=>{
-            modalComponent.classList.add("hidden")
-        })
-
-        const logsTbody = document.getElementById('logs-tbody');
-        const loadingSpinner = document.getElementById('loading-spinner');
     
-        // Static data to simulate API logs
-        const logs = [
-            { timestamp: '2024-07-05 12:34:56', user: 'Admin User', action: 'Added a tag', details: 'Tag \'VIP\' added to Customer 1' },
-            { timestamp: '2024-07-05 12:36:10', user: 'Admin User', action: 'Updated reservation time', details: 'Reservation time for Customer 2 set to 10:00 AM' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-            // Add more static data as needed
-        ];
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const modalOpenButton = document.getElementById("setting-modal-opener");
+            const modalCloseButton = document.getElementById("setting-modal-close");
+            const modalComponent = document.getElementById("modal-component");
+            const tiersForm = document.getElementById('tiers-form');
+            const saveButton = document.getElementById('saveButton');
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const buttonspinner = document.getElementById("button-spinner")
+            const buttonContent = document.getElementById("save-button");
+            const logsTbody = document.getElementById('logs-tbody');
+            const tierInputs = {
+                lvl1: document.getElementById('tier-1'),
+                lvl2: document.getElementById('tier-2'),
+                lvl3: document.getElementById('tier-3'),
+                lvl4: document.getElementById('tier-4'),
+                lvl5: document.getElementById('tier-5')
+            };
     
-        let page = 0;
-        const itemsPerPage = 10;
+            // Function to fetch settings
+            async function fetchSettings() {
+                try {
+                    const response = await fetch('/setting/list');
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok ' + response.statusText);
+                    }
+                    const data = await response.json();
+                    const settingData = data.data?.setting;
     
-        const fetchLogs = () => {
-            loadingSpinner.classList.remove('hidden');
-    
-            setTimeout(() => {
-                const start = page * itemsPerPage;
-                const end = start + itemsPerPage;
-                const newLogs = logs.slice(start, end);
-    
-                newLogs.forEach(log => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            <div>${log.details}</div>
-                            <div>${log.timestamp}</div>
-                            
-                        </td>
-                    `;
-                    logsTbody.appendChild(row);
-                });
-    
-                if (newLogs.length < itemsPerPage) {
-                    window.removeEventListener('scroll', handleScroll);
+                    // Populate input fields if settingData exists, otherwise default to zero
+                    Object.keys(tierInputs).forEach(key => {
+                        tierInputs[key].value = settingData ? settingData[key] : 0;
+                    });
+                } catch (error) {
+                    console.error('Error fetching logs:', error);
                 }
-    
-                loadingSpinner.classList.add('hidden');
-                page++;
-            }, 1000); // Simulate network delay
-        };
-    
-        const handleScroll = () => {
-            const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
-    
-            if (scrollTop + clientHeight >= scrollHeight - 5) {
-                fetchLogs();
             }
-        };
     
-        window.addEventListener('scroll', handleScroll);
-        fetchLogs(); 
-    });
+            // Initial fetchSettings call
+            fetchSettings();
+    
+            // Event listener for tiers form submission
+            tiersForm.addEventListener('submit', async function(event) {
+                event.preventDefault();
+    
+                // Show loading spinner and hide button content
+                buttonspinner.classList.remove("hidden");
+                buttonContent.classList.add("hidden");
+                saveButton.disabled = true;
+    
+                const formData = new FormData(event.target);
+                const data = {
+                    lvl1: Number(formData.get('tier-1')),
+                    lvl2: Number(formData.get('tier-2')),
+                    lvl3: Number(formData.get('tier-3')),
+                    lvl4: Number(formData.get('tier-4')),
+                    lvl5: Number(formData.get('tier-5'))
+                };
+    
+                try {
+                    const response = await fetch('/setting/create-or-update', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify(data)
+                    });
+    
+                    const result = await response.json();
+    
+                    if (response.ok) {
+                        alert(result.message);
+                        fetchSettings();
+                        modalComponent.classList.add("hidden");
+                    } else {
+                        throw new Error(result.message || 'Something went wrong');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Failed to save settings: ' + error.message);
+                } finally {
+                    saveButton.disabled = false;
+                    buttonspinner.classList.add("hidden");
+                    buttonContent.classList.remove("hidden");
+                }
+            });
+    
+            // Event listeners for modal open and close buttons
+            modalOpenButton.addEventListener("click", () => {
+                modalComponent.classList.remove("hidden");
+            });
+            modalCloseButton.addEventListener("click", () => {
+                modalComponent.classList.add("hidden");
+            });
+    
+            // Simulated API logs data
+            const logs = [
+                { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
+                { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
+                // Add more static data as needed
+            ];
+    
+            let page = 0;
+            const itemsPerPage = 10;
+    
+            // Function to fetch logs
+            const fetchLogs = () => {
+                loadingSpinner.classList.remove('hidden-spinner');
+    
+                setTimeout(() => {
+                    const start = page * itemsPerPage;
+                    const end = start + itemsPerPage;
+                    const newLogs = logs.slice(start, end);
+    
+                    newLogs.forEach(log => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <div>${log.details}</div>
+                                <div>${log.timestamp}</div>
+                            </td>
+                        `;
+                        logsTbody.appendChild(row);
+                    });
+    
+                    if (newLogs.length < itemsPerPage) {
+                        window.removeEventListener('scroll', handleScroll);
+                    }
+    
+                    loadingSpinner.classList.add('hidden-spinner');
+                    page++;
+                }, 1000); // Simulate network delay
+            };
+    
+            // Function to handle scroll event
+            const handleScroll = () => {
+                const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+    
+                if (scrollTop + clientHeight >= scrollHeight - 5) {
+                    fetchLogs();
+                }
+            };
+    
+            // Event listener for scroll
+            window.addEventListener('scroll', handleScroll);
+            fetchLogs(); // Initial call to fetch logs
+        });
     </script>
     
