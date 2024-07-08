@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ActivityLogController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -14,7 +15,10 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
         Route::get('/list', [SettingController::class, 'index']);
         Route::delete('/delete', [SettingController::class, 'delete']);
     });
-
+    
+    Route::group(['prefix' => 'activity-log'], function () {
+         Route::get('/list', [ActivityLogController::class, 'index'])->name('activity-log.index');
+    });
 });
 
 Route::middleware([

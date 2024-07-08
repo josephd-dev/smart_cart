@@ -1,4 +1,4 @@
-<div class="p-6 lg:p-8 bg-white border-b border-gray-200">
+{{-- <div class="p-6 lg:p-8 bg-white border-b border-gray-200">
     <x-application-logo class="block h-12 w-auto" />
 
     <h1 class="mt-8 text-2xl font-medium text-gray-900">
@@ -93,4 +93,85 @@
             Authentication and registration views are included with Laravel Jetstream, as well as support for user email verification and resetting forgotten passwords. So, you're free to get started with what matters most: building your application.
         </p>
     </div>
+</div> --}}
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Reservation Tiers</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100">
+
+<div class="container mx-auto p-4">
+    <h1 class="text-2xl font-bold mb-4">Manage Customer Reservation Tiers</h1>
+    
+    <div class="bg-white shadow-md rounded-lg p-6">
+        <form action="#" method="POST">
+            <div class="mb-4">
+                <label for="customer" class="block text-sm font-medium text-gray-700">Select Customer</label>
+                <select id="customer" name="customer" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                    <option value="1">Customer 1</option>
+                    <option value="2">Customer 2</option>
+                    <option value="3">Customer 3</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label for="tags" class="block text-sm font-medium text-gray-700">Select Tags</label>
+                <select id="tags" name="tags[]" multiple class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                    <option value="vip">VIP</option>
+                    <option value="regular">Regular</option>
+                    <option value="new">New</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label for="reservation_time" class="block text-sm font-medium text-gray-700">Reservation Time</label>
+                <input type="time" id="reservation_time" name="reservation_time" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    Save
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-white shadow-md rounded-lg p-6 mt-6">
+        <h2 class="text-xl font-bold mb-4">Customer Reservation Times</h2>
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tags</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reservation Time</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Customer 1</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">VIP</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">08:00 AM</td>
+                </tr>
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Customer 2</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Regular</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">10:00 AM</td>
+                </tr>
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Customer 3</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">New</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">12:00 PM</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 </div>
+
+</body>
+</html>
