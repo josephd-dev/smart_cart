@@ -11,8 +11,11 @@ class Client
 
     private PendingRequest $http;
 
-    public function __construct(string $storeName, string $accessToken)
+    public function __construct()
     {
+        $storeName = config('services.shopify.store_name');
+        $accessToken = config('services.shopify.access_token');
+
         $baseUrl = "https://{$storeName}/admin/api/{$this->version}";
 
         $this->http = Http::withHeaders([
@@ -23,6 +26,11 @@ class Client
     public function storeInfo(): array
     {
         return $this->http->get('/shop.json')->json('shop');
+    }
+
+    public function getCustomerDetails(string $customerId): array
+    {
+        return $this->http->get("/customers/{$customerId}.json")->json('customer');
     }
 
     public function createDraftOrder(array $draftOrder): array

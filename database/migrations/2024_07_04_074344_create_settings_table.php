@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('settings', function (Blueprint $table) {
             $table->id();
-            $table->float('tag1');
-            $table->float('tag2');
-            $table->float('tag3');
-            $table->float('tag4');
-            $table->float('tag5');
+            $table->float('lvl1');
+            $table->float('lvl2');
+            $table->float('lvl3');
+            $table->float('lvl4');
+            $table->float('lvl5');
             $table->timestamps();
         });
     }

@@ -10,10 +10,10 @@ class Setting extends Model
     use HasFactory;
 
     protected $fillable = [
-        'tag1',
-        'tag2',
-        'tag3',
-        'tag4',
-        'tag5',
+        'lvl1',
+        'lvl2',
+        'lvl3',
+        'lvl4',
+        'lvl5',
     ];
 }

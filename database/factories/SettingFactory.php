@@ -17,11 +17,11 @@ class SettingFactory extends Factory
     public function definition(): array
     {
         return [
-            'tag1' => fake()->numberBetween(1, 10),
-            'tag2' => fake()->numberBetween(1, 10),
-            'tag3' => fake()->numberBetween(1, 10),
-            'tag4' => fake()->numberBetween(1, 10),
-            'tag5' => fake()->numberBetween(1, 10),
+            'lvl1' => fake()->numberBetween(1, 10),
+            'lvl2' => fake()->numberBetween(1, 10),
+            'lvl3' => fake()->numberBetween(1, 10),
+            'lvl4' => fake()->numberBetween(1, 10),
+            'lvl5' => fake()->numberBetween(1, 10),
         ];
     }
 }

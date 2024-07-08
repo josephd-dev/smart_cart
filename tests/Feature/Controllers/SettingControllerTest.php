@@ -16,21 +16,21 @@ class SettingControllerTest extends TestCase
         $user = User::factory()->create();
 
         $payload = [
-            'tag1' => fake()->numberBetween(1, 10),
-            'tag2' => fake()->numberBetween(1, 10),
-            'tag3' => fake()->numberBetween(1, 10),
-            'tag4' => fake()->numberBetween(1, 10),
-            'tag5' => fake()->numberBetween(1, 10),
+            'lvl1' => fake()->numberBetween(1, 10),
+            'lvl2' => fake()->numberBetween(1, 10),
+            'lvl3' => fake()->numberBetween(1, 10),
+            'lvl4' => fake()->numberBetween(1, 10),
+            'lvl5' => fake()->numberBetween(1, 10),
         ];
 
-        $this->actingAs($user)->post('setting/create-or-update', $payload);
+        $response = $this->actingAs($user)->post('setting/create-or-update', $payload);
 
         $this->assertDatabaseHas('settings', [
-            'tag1' => $payload['tag1'],
-            'tag2' => $payload['tag2'],
-            'tag3' => $payload['tag3'],
-            'tag4' => $payload['tag4'],
-            'tag5' => $payload['tag5'],
+            'lvl1' => $payload['lvl1'],
+            'lvl2' => $payload['lvl2'],
+            'lvl3' => $payload['lvl3'],
+            'lvl4' => $payload['lvl4'],
+            'lvl5' => $payload['lvl5'],
         ]);
     }
 
@@ -50,21 +50,21 @@ class SettingControllerTest extends TestCase
         Setting::factory(['id' => 1])->create();
 
         $payload = [
-            'tag1' => fake()->numberBetween(1, 10),
-            'tag2' => fake()->numberBetween(1, 10),
-            'tag3' => fake()->numberBetween(1, 10),
-            'tag4' => fake()->numberBetween(1, 10),
-            'tag5' => fake()->numberBetween(1, 10),
+            'lvl1' => fake()->numberBetween(1, 10),
+            'lvl2' => fake()->numberBetween(1, 10),
+            'lvl3' => fake()->numberBetween(1, 10),
+            'lvl4' => fake()->numberBetween(1, 10),
+            'lvl5' => fake()->numberBetween(1, 10),
         ];
 
         $this->actingAs($user)->post('setting/create-or-update', $payload);
 
         $this->assertDatabaseHas('settings', [
-            'tag1' => $payload['tag1'],
-            'tag2' => $payload['tag2'],
-            'tag3' => $payload['tag3'],
-            'tag4' => $payload['tag4'],
-            'tag5' => $payload['tag5'],
+            'lvl1' => $payload['lvl1'],
+            'lvl2' => $payload['lvl2'],
+            'lvl3' => $payload['lvl3'],
+            'lvl4' => $payload['lvl4'],
+            'lvl5' => $payload['lvl5'],
         ]);
     }
 

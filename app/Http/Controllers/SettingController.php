@@ -10,23 +10,27 @@ class SettingController extends Controller
     public function createOrUpdate(Request $request)
     {
         $request->validate([
-            'tag1' => ['required', 'numeric'],
-            'tag2' => ['required', 'numeric'],
-            'tag3' => ['required', 'numeric'],
-            'tag4' => ['required', 'numeric'],
-            'tag5' => ['required', 'numeric'],
+            'lvl1' => ['required', 'numeric'],
+            'lvl2' => ['required', 'numeric'],
+            'lvl3' => ['required', 'numeric'],
+            'lvl4' => ['required', 'numeric'],
+            'lvl5' => ['required', 'numeric'],
         ]);
 
         $setting = Setting::firstOrNew();
 
-        $setting->tag1 = $request->tag1;
-        $setting->tag2 = $request->tag2;
-        $setting->tag3 = $request->tag3;
-        $setting->tag4 = $request->tag4;
-        $setting->tag5 = $request->tag5;
+        $setting->lvl1 = $request->lvl1;
+        $setting->lvl2 = $request->lvl2;
+        $setting->lvl3 = $request->lvl3;
+        $setting->lvl4 = $request->lvl4;
+        $setting->lvl5 = $request->lvl5;
+
         $setting->save();
 
-        return redirect()->back()->with(['success' => 'Setting Added Successfully']);
+        return response()->json([
+            'error' => false,
+            'message' => 'Setting added successfully',
+        ]);
     }
 
     public function index()
