@@ -10,6 +10,22 @@ use Illuminate\Http\Request;
 
 class DraftOrderController extends Controller
 {
+    public function index(string $customerId, Client $shopify)
+    {
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
+            ->where('status', 'draft')
+            ->first();
+
+        $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
+
+        return response()->json([
+            'errors' => false,
+            'data' => [
+                'draftOrder' => $draftOrder,
+            ],
+        ]);
+    }
+
     public function create(Request $request, Client $shopify)
     {
         $request->validate([

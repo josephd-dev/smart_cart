@@ -33,6 +33,13 @@ class Client
         return $this->http->get("/customers/{$customerId}.json")->json('customer');
     }
 
+    public function getDraftOrder(string $orderGid): array
+    {
+        $orderId = substr($orderGid, strrpos($orderGid, '/') + 1);
+
+        return $this->http->get("/draft_orders/{$orderId}.json")->json('draft_order');
+    }
+
     public function createDraftOrder(array $draftOrder): array
     {
         $query = '

@@ -12,6 +12,53 @@ class DraftOrderControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function testGetDraftOrder()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/945730748573';
+        $customerId = '7031024844957';
+
+        Http::fake([
+            '*/draft_orders/*.json' => Http::response(['draft_order' => [
+                'id' => 945730748573,
+                'email' => 'usama.asghar7868@gmail.com',
+                'taxes_included' => false,
+                'currency' => 'EUR',
+                'name' => '#D17',
+                'status' => 'open',
+                'line_items' => [
+                    [
+                        'id' => 57472423919773,
+                        'variant_id' => 44291365208221,
+                        'title' => 'Brown Throw Pillows',
+                        'variant_title' => null,
+                        'quantity' => 4,
+                        'price' => '20.54',
+                    ],
+                    [
+                        'id' => 57472423919773,
+                        'variant_id' => 44291365208221,
+                        'title' => 'Brown Throw Pillows',
+                        'variant_title' => null,
+                        'quantity' => 4,
+                        'price' => '20.54',
+                    ],
+                ],
+            ],
+            ]),
+        ]);
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $response = $this->get("api/get-draft-order/{$customerId}");
+
+        $this->assertArrayHasKey('id', $response->json('data.draftOrder'));
+        $this->assertArrayHasKey('line_items', $response->json('data.draftOrder'));
+    }
+
     public function testCreateDraftOrder()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
