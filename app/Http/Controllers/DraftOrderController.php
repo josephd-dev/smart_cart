@@ -18,7 +18,6 @@ class DraftOrderController extends Controller
         ]);
 
         $customerDetails = $shopify->getCustomerDetails($request->customerId);
-        dd($customerDetails)
         $tags = array_map('trim', explode(',', $customerDetails['tags']));
 
         $lvlFound = null;

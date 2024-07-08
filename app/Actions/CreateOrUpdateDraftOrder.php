@@ -20,6 +20,7 @@ class CreateOrUpdateDraftOrder
             $this->createNewDraftOrder($requestData, $customerLvl);
         }
 
+        $this->updateDraftOrder($requestData, $customerLvl);
     }
 
     public function createNewDraftOrder(array $requestData, string $customerLvl): void
@@ -54,5 +55,31 @@ class CreateOrUpdateDraftOrder
                 'tag' => $tag,
             ]);
         }
+    }
+
+    public function updateDraftOrder($requestData, $customerLvl): void {
+
+        $customerId = 'gid://shopify/Customer/'.$requestData['customerId'];
+
+        $lineItems = [];
+
+        foreach ($requestData['lineItems'] as $lineItem) {
+            $lineItems[] = [
+                'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variantId'],
+                'quantity' => $lineItem['qty'],
+            ];
+        }
+
+        $setting = Setting::first();
+        $tag = $setting->$customerLvl;
+
+        $draftOrder = [
+            'lineItems' => $lineItems,
+            'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
+        ];
+
+        $shopifyDraftOrder = $this->shopify->updateDraftOrder($draftOrder);
+
+        updateDraftOrder(string $orderId, array $draftOrder);
     }
 }

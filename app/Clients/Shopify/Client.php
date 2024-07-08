@@ -54,4 +54,25 @@ class Client
 
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
     }
+
+    public function updateDraftOrder(string $orderId, array $draftOrder): array
+    {
+        $query = '
+           mutation draftOrderUpdate($id: ID!, $input: DraftOrderInput!) {
+                draftOrderUpdate(id: $id, input: $input) {
+                    draftOrder {
+                    shippingAddress {
+                        id
+                    }
+                    }
+                }
+            }
+        ';
+        $variables = [
+            'id' => $orderId,
+            'input' => $draftOrder,
+        ];
+
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
+    }
 }
