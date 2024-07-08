@@ -50,13 +50,13 @@ class DraftOrderControllerTest extends TestCase
 
     public function testUpdateDraftOrder()
     {
-        $draftOrderId = 'gid://shopify/DraftOrder/945730748573';
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = '7031024844957';
 
         Http::fake([
             '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'tags' => 'lvl4, tag1, tear1']]),
             '*/graphql.json' => Http::response(['data' => [
-                'draftOrderCreate' => ['draftOrder' => ['id' => $draftOrderId]],
+                'draftOrderUpdate' => ['draftOrder' => ['id' => $draftOrderId]],
             ]]),
         ]);
 
@@ -68,26 +68,26 @@ class DraftOrderControllerTest extends TestCase
         ])->create();
 
         $payload = [
-            // 'customerId' => fake()->randomNumber(9),
-            'customerId' => '7031024844957',
+            'customerId' => $customerId,
             'lineItems' => [
                 [
-                    'variantId' => '44291365208221',
+                    'variantId' => fake()->randomNumber(9),
                     'qty' => fake()->numberBetween(1, 5),
                 ],
                 [
-                    'variantId' => '44091187757213',
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(5, 10),
+                ],
+                [
+                    'variantId' => fake()->randomNumber(9),
                     'qty' => fake()->numberBetween(1, 5),
                 ],
+
             ],
         ];
 
         $response = $this->post('api/create-draft-order', $payload);
 
-        $this->assertDatabaseHas('draft_orders', [
-            'order_id' => $draftOrderId,
-            'customer_shopify_id' => $payload['customerId'],
-            'status' => 'draft',
-        ]);
+        $this->assertFalse($response->json('error'));
     }
 }

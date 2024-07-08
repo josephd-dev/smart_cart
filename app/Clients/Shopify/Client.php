@@ -61,9 +61,7 @@ class Client
            mutation draftOrderUpdate($id: ID!, $input: DraftOrderInput!) {
                 draftOrderUpdate(id: $id, input: $input) {
                     draftOrder {
-                    shippingAddress {
                         id
-                    }
                     }
                 }
             }

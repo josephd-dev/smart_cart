@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\CreateOrUpdateDraftOrder;
+use App\Actions\CreateDraftOrder;
+use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
+use App\Models\DraftOrder;
 use Illuminate\Http\Request;
 
 class DraftOrderController extends Controller
 {
-    public function create(Request $request, CreateOrUpdateDraftOrder $createOrUpdateDraftOrder, Client $shopify)
+    public function create(Request $request, Client $shopify)
     {
         $request->validate([
             'customerId' => ['required'],
@@ -37,6 +39,36 @@ class DraftOrderController extends Controller
             ]);
         }
 
-        $createOrUpdateDraftOrder->execute($request->all(), $lvlFound);
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $request->customerId)
+            ->where('status', 'draft')
+            ->first();
+
+        if (! $customerDraftOrder) {
+            $createDraftOrder = app(CreateDraftOrder::class);
+            $result = $createDraftOrder->execute($request->all(), $lvlFound);
+            if ($result) {
+                return response()->json([
+                    'error' => false,
+                    'message' => 'Draft Order created successfully',
+                ]);
+            }
+        } else {
+            $updateDraftOrder = app(UpdateDraftOrder::class);
+            $result = $updateDraftOrder->execute($request->all(), $lvlFound, $customerDraftOrder);
+
+            if ($result) {
+                return response()->json([
+                    'error' => false,
+                    'message' => 'Draft Order updated successfully',
+                ]);
+            }
+
+        }
+
+        return response()->json([
+            'error' => true,
+            'message' => 'Something went wrong',
+        ]);
+
     }
 }
