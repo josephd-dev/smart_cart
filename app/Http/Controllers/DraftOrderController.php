@@ -59,7 +59,7 @@ class DraftOrderController extends Controller
         return $lineItems;
     }
 
-    private function getCustomerLvl(string $customerId, Client $shopify): string
+    private function getCustomerLvl(string $customerId, Client $shopify)
     {
         $customerDetails = $shopify->getCustomerDetails($customerId);
         $tags = array_map('trim', explode(',', $customerDetails['tags']));
