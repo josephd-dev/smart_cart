@@ -10,11 +10,11 @@ class UpdateDraftOrder
 {
     public function __construct(private Client $shopify) {}
 
-    public function execute(array $requestData, string $customerLvl, DraftOrder $customerDraftOrder): bool
+    public function execute(array $lineItemsData, array $customer, DraftOrder $customerDraftOrder): void
     {
         $lineItems = [];
 
-        foreach ($requestData['lineItems'] as $lineItem) {
+        foreach ($lineItemsData as $lineItem) {
             $lineItems[] = [
                 'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variantId'],
                 'quantity' => $lineItem['qty'],
@@ -22,6 +22,7 @@ class UpdateDraftOrder
         }
 
         $setting = Setting::first();
+        $customerLvl = $customer['customerLvl'];
         $tag = $setting->$customerLvl;
 
         $draftOrder = [
@@ -29,12 +30,6 @@ class UpdateDraftOrder
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
         ];
 
-        $shopifyDraftOrder = $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
-
-        if (isset($shopifyDraftOrder['data']['draftOrderUpdate']['draftOrder']['id'])) {
-            return true;
-        }
-
-        return false;
+        $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
     }
 }

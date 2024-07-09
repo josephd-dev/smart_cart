@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/create-draft-order', [DraftOrderController::class, 'create']);
+Route::post('/update-draft-order', [DraftOrderController::class, 'update']);
 Route::get('/get-draft-order/{customerId}', [DraftOrderController::class, 'index']);
 
 Route::post('/webhooks', [WebhookController::class, 'processWebhook'])->name('webhook.callback');

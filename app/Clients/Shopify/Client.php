@@ -33,6 +33,11 @@ class Client
         return $this->http->get("/customers/{$customerId}.json")->json('customer');
     }
 
+    public function getMultipleProduct(string $productIds): array
+    {
+        return $this->http->get("/products.json?ids={$productIds}")->json('products');
+    }
+
     public function getDraftOrder(string $orderGid): array
     {
         $orderId = substr($orderGid, strrpos($orderGid, '/') + 1);
@@ -69,6 +74,10 @@ class Client
                 draftOrderUpdate(id: $id, input: $input) {
                     draftOrder {
                         id
+                    }
+                    userErrors {
+                        field
+                        message
                     }
                 }
             }

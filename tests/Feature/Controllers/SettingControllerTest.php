@@ -23,7 +23,7 @@ class SettingControllerTest extends TestCase
             'lvl5' => fake()->numberBetween(1, 10),
         ];
 
-        $response = $this->actingAs($user)->post('setting/create-or-update', $payload);
+        $response = $this->actingAs($user)->post('setting', $payload);
 
         $this->assertDatabaseHas('settings', [
             'lvl1' => $payload['lvl1'],
@@ -57,7 +57,7 @@ class SettingControllerTest extends TestCase
             'lvl5' => fake()->numberBetween(1, 10),
         ];
 
-        $this->actingAs($user)->post('setting/create-or-update', $payload);
+        $this->actingAs($user)->post('setting', $payload);
 
         $this->assertDatabaseHas('settings', [
             'lvl1' => $payload['lvl1'],

@@ -17,16 +17,103 @@ class DraftOrderController extends Controller
             ->first();
 
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
+        $lineItems = $this->getProductImages($draftOrder['line_items'], $shopify);
+
+        $draftOrder['line_items'] = $lineItems;
+        $customerLvl = $this->getCustomerLvl($customerId, $shopify);
 
         return response()->json([
             'errors' => false,
             'data' => [
                 'draftOrder' => $draftOrder,
+                'customerLvl' => $customerLvl,
             ],
         ]);
     }
 
+    private function getProductImages(array $lineItems, Client $shopify)
+    {
+        $productIds = [];
+        foreach ($lineItems as $lineItem) {
+            $productIds[] = $lineItem['product_id'];
+        }
+
+        $productIds = implode(',', $productIds);
+        $productDetails = $shopify->getMultipleProduct($productIds);
+
+        foreach ($lineItems as $index => $lineItem) {
+            foreach ($productDetails as $product) {
+                if ($product['id'] == $lineItem['product_id']) {
+                    $lineItems[$index]['product_image'] = $product['image']['src'];
+                }
+            }
+        }
+
+        return $lineItems;
+    }
+
+    private function getCustomerLvl(string $customerId, Client $shopify): string
+    {
+        $customerDetails = $shopify->getCustomerDetails($customerId);
+        $tags = array_map('trim', explode(',', $customerDetails['tags']));
+
+        $lvlFound = null;
+        $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
+
+        foreach ($tags as $tag) {
+            if (in_array($tag, $levels)) {
+                $lvlFound = $tag;
+                break;
+            }
+        }
+
+        return $lvlFound;
+    }
+
     public function create(Request $request, Client $shopify)
+    {
+        $request->validate([
+            'customerId' => ['required'],
+            'lineItems' => ['required', 'array'],
+            'lineItems.*.variantId' => ['required'],
+            'lineItems.*.qty' => ['required', 'numeric'],
+        ]);
+
+        $lvlFound = $this->getCustomerLvl($request->customerId, $shopify);
+        if ($lvlFound == null) {
+            return response()->json([
+                'error' => true,
+                'message' => 'You cannot reserve items',
+            ]);
+        }
+
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $request->customerId)
+            ->where('status', 'draft')
+            ->first();
+
+        $customer = ['customerId' => $request->customerId, 'customerLvl' => $lvlFound];
+        if (! $customerDraftOrder) {
+            $createDraftOrder = app(CreateDraftOrder::class);
+            $createDraftOrder->execute($request->lineItems, $customer);
+
+            return response()->json([
+                'error' => false,
+                'message' => 'Draft Order created successfully',
+            ]);
+        } else {
+            $updateDraftOrder = app(UpdateDraftOrder::class);
+            $lineItems = $this->getAndMergePreviousDraftOrderLineItems($request->lineItems, $customerDraftOrder->order_id, $shopify);
+            $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
+
+            return response()->json([
+                'error' => false,
+                'message' => 'Draft Order updated successfully',
+            ]);
+        }
+
+    }
+
+    public function update(Request $request, Client $shopify)
     {
         $request->validate([
             'customerId' => ['required'],
@@ -59,27 +146,37 @@ class DraftOrderController extends Controller
             ->where('status', 'draft')
             ->first();
 
+        $customer = ['customerId' => $request->customerId, 'customerLvl' => $lvlFound];
         if (! $customerDraftOrder) {
             $createDraftOrder = app(CreateDraftOrder::class);
-            $result = $createDraftOrder->execute($request->all(), $lvlFound);
-            if ($result) {
-                return response()->json([
-                    'error' => false,
-                    'message' => 'Draft Order created successfully',
-                ]);
-            }
+            $createDraftOrder->execute($request->lineItems, $customer);
+
+            return response()->json([
+                'error' => false,
+                'message' => 'Draft Order created successfully',
+            ]);
         } else {
             $updateDraftOrder = app(UpdateDraftOrder::class);
-            $result = $updateDraftOrder->execute($request->all(), $lvlFound, $customerDraftOrder);
+            $updateDraftOrder->execute($request->lineItems, $customer, $customerDraftOrder);
 
-            if ($result) {
-                return response()->json([
-                    'error' => false,
-                    'message' => 'Draft Order updated successfully',
-                ]);
-            }
+            return response()->json([
+                'error' => false,
+                'message' => 'Draft Order updated successfully',
+            ]);
+        }
+    }
 
+    private function getAndMergePreviousDraftOrderLineItems(array $lineItems, string $orderId, Client $shopify)
+    {
+        $draftOrder = $shopify->getDraftOrder($orderId);
+
+        foreach ($draftOrder['line_items'] as $lineItem) {
+            $lineItems[] = [
+                'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variant_id'],
+                'qty' => $lineItem['quantity'],
+            ];
         }
 
+        return $lineItems;
     }
 }

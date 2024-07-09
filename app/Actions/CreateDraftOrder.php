@@ -10,14 +10,14 @@ class CreateDraftOrder
 {
     public function __construct(private Client $shopify) {}
 
-    public function execute(array $requestData, string $customerLvl): bool
+    public function execute(array $lineItemsData, array $customer): DraftOrder
     {
 
-        $customerId = 'gid://shopify/Customer/'.$requestData['customerId'];
+        $customerId = 'gid://shopify/Customer/'.$customer['customerId'];
 
         $lineItems = [];
 
-        foreach ($requestData['lineItems'] as $lineItem) {
+        foreach ($lineItemsData as $lineItem) {
             $lineItems[] = [
                 'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variantId'],
                 'quantity' => $lineItem['qty'],
@@ -25,6 +25,7 @@ class CreateDraftOrder
         }
 
         $setting = Setting::first();
+        $customerLvl = $customer['customerLvl'];
         $tag = $setting->$customerLvl;
 
         $draftOrder = [
@@ -35,17 +36,11 @@ class CreateDraftOrder
 
         $shopifyDraftOrder = $this->shopify->createDraftOrder($draftOrder);
 
-        if ($shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id']) {
-            $draftOrder = DraftOrder::create([
-                'order_id' => $shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id'],
-                'customer_shopify_id' => $requestData['customerId'],
-                'status' => 'draft',
-                'tag' => $tag,
-            ]);
-
-            return true;
-        }
-
-        return false;
+        return DraftOrder::create([
+            'order_id' => $shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id'],
+            'customer_shopify_id' => $customer['customerId'],
+            'status' => 'draft',
+            'tag' => $tag,
+        ]);
     }
 }
