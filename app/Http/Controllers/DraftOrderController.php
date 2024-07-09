@@ -16,6 +16,13 @@ class DraftOrderController extends Controller
             ->where('status', 'draft')
             ->first();
 
+        if (! $customerDraftOrder) {
+            return response()->json([
+                'error' => false,
+                'error_message' => 'Draft order not found.',
+            ]);
+        }
+
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = $this->getProductImages($draftOrder['line_items'], $shopify);
 
@@ -23,7 +30,7 @@ class DraftOrderController extends Controller
         $customerLvl = $this->getCustomerLvl($customerId, $shopify);
 
         return response()->json([
-            'errors' => false,
+            'error' => false,
             'data' => [
                 'draftOrder' => $draftOrder,
                 'customerLvl' => $customerLvl,
