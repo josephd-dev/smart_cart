@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -14,6 +15,8 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
         Route::get('/list', [SettingController::class, 'index']);
         Route::delete('/delete', [SettingController::class, 'delete']);
     });
+
+    Route::get('/register-webhook', [WebhookController::class, 'registerWebhooks']);
 
 });
 

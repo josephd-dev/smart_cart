@@ -80,4 +80,88 @@ class Client
 
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
     }
+
+    public function webhookSubscriptions(int $count = 10): array
+    {
+        $query = <<<Query
+        {
+            webhookSubscriptions (first:{$count}) {
+                edges {
+                    node {
+                        id
+                        topic
+                        endpoint {
+                            __typename
+                            ... on WebhookHttpEndpoint {
+                              callbackUrl
+                            }
+                        }
+                    }
+                }
+            }
+          }
+        Query;
+
+        $webhookSubscriptions = $this->http->post('/graphql.json', \compact('query'))->json('data.webhookSubscriptions.edges');
+
+        return \array_map(function ($webhook) {
+            return [
+                'id' => $webhook['node']['id'],
+                'topic' => $webhook['node']['topic'],
+                'callbackUrl' => $webhook['node']['endpoint']['callbackUrl'],
+            ];
+        }, $webhookSubscriptions);
+    }
+
+    public function createWebhookSubscription(string $topic, string $callbackUrl): string
+    {
+        $query = '
+        mutation webhookSubscriptionCreate($topic: WebhookSubscriptionTopic!, $webhookSubscription: WebhookSubscriptionInput!) {
+            webhookSubscriptionCreate(topic: $topic, webhookSubscription: $webhookSubscription) {
+                userErrors {
+                    field
+                    message
+                }
+                webhookSubscription {
+                    id
+                    topic
+                    format
+                    endpoint {
+                        __typename
+                        ... on WebhookHttpEndpoint {
+                            callbackUrl
+                        }
+                    }
+                }
+            }
+        }
+        ';
+        $variables = [
+            'topic' => $topic,
+            'webhookSubscription' => [
+                'callbackUrl' => $callbackUrl,
+                'format' => 'JSON',
+            ],
+        ];
+
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.webhookSubscriptionCreate.webhookSubscription.id');
+    }
+
+    public function deleteSubscription(string $id): bool
+    {
+        $query = '
+        mutation webhookSubscriptionDelete($id: ID!) {
+            webhookSubscriptionDelete(id: $id) {
+              userErrors {
+                field
+                message
+              }
+              deletedWebhookSubscriptionId
+            }
+          }
+        ';
+        $variables = \compact('id');
+
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.webhookSubscriptionDelete.deletedWebhookSubscriptionId') == $id;
+    }
 }

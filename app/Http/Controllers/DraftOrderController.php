@@ -81,10 +81,5 @@ class DraftOrderController extends Controller
 
         }
 
-        return response()->json([
-            'error' => true,
-            'message' => 'Something went wrong',
-        ]);
-
     }
 }
