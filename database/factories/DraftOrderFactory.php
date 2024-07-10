@@ -17,7 +17,10 @@ class DraftOrderFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'order_id' => fake()->randomNumber(9),
+            'customer_shopify_id' => fake()->randomNumber(9),
+            'status' => fake()->randomElements(['draft', 'completed'])[0],
+            'tag' => fake()->randomElements(['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'])[0],
         ];
     }
 }

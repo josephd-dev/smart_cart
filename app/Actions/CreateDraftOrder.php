@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Actions;
+
+use App\Clients\Shopify\Client;
+use App\Models\DraftOrder;
+use App\Models\Setting;
+
+class CreateDraftOrder
+{
+    public function __construct(private Client $shopify) {}
+
+    public function execute(array $lineItemsData, array $customer): DraftOrder
+    {
+
+        $customerId = 'gid://shopify/Customer/'.$customer['customerId'];
+
+        $lineItems = [];
+
+        foreach ($lineItemsData as $lineItem) {
+            $lineItems[] = [
+                'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variantId'],
+                'quantity' => $lineItem['qty'],
+            ];
+        }
+
+        $setting = Setting::first();
+        $customerLvl = $customer['customerLvl'];
+        $tag = $setting->$customerLvl;
+
+        $draftOrder = [
+            'purchasingEntity' => ['customerId' => $customerId],
+            'lineItems' => $lineItems,
+            'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
+        ];
+
+        $shopifyDraftOrder = $this->shopify->createDraftOrder($draftOrder);
+
+        return DraftOrder::create([
+            'order_id' => $shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id'],
+            'customer_shopify_id' => $customer['customerId'],
+            'status' => 'draft',
+            'tag' => $tag,
+        ]);
+    }
+}

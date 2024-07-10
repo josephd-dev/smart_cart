@@ -2,30 +2,249 @@
 
 namespace Tests\Feature\Controllers;
 
+use App\Models\DraftOrder;
 use App\Models\Setting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DraftOrderControllerTest extends TestCase
 {
+    use RefreshDatabase;
+
+    public function testGetDraftOrder()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+        $productId = '7987720716445';
+
+        Http::fake([
+            '*/draft_orders/*.json' => Http::response(['draft_order' => [
+                'id' => 945730748573,
+                'email' => 'usama.asghar7868@gmail.com',
+                'taxes_included' => false,
+                'currency' => 'EUR',
+                'name' => '#D17',
+                'status' => 'open',
+                'line_items' => [
+                    [
+                        'id' => 57472423919773,
+                        'variant_id' => 44291365208221,
+                        'product_id' => $productId,
+                        'title' => 'Brown Throw Pillows',
+                        'variant_title' => null,
+                        'quantity' => 4,
+                        'price' => '20.54',
+                    ],
+                    [
+                        'id' => 57472423919773,
+                        'variant_id' => 44291365208221,
+                        'product_id' => $productId,
+                        'title' => 'Brown Throw Pillows',
+                        'variant_title' => null,
+                        'quantity' => 4,
+                        'price' => '20.54',
+                    ],
+                ],
+            ],
+                '*products.json?ids=*' => Http::response(['products' => [
+                    [
+                        'id' => $productId,
+                        'title' => 'Brown Throw Pillows',
+                        'variants' => [
+                            [
+                                'id' => 44291365208221,
+                                'title' => 'Standard',
+                                'price' => '20.54',
+                            ],
+                        ],
+                        'image' => [
+                            'src' => fake()->url(),
+                        ],
+                    ],
+                ],
+                ]),
+            ]),
+        ]);
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $response = $this->get("api/get-draft-order/{$customerId}");
+
+        $this->assertArrayHasKey('id', $response->json('data.draftOrder'));
+        $this->assertArrayHasKey('line_items', $response->json('data.draftOrder'));
+    }
+
     public function testCreateDraftOrder()
     {
-        $setting = Setting::factory()->create();
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
+        $customerId = fake()->randomNumber(9);
+
+        Http::fake([
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/graphql.json' => Http::response(['data' => [
+                'draftOrderCreate' => ['draftOrder' => ['id' => $draftOrderId]],
+            ]]),
+        ]);
+
+        Setting::factory()->create();
         $payload = [
-            // 'customerId' => fake()->randomNumber(9),
-            'customerId' => '7031024844957',
+            'customerId' => $customerId,
             'lineItems' => [
                 [
-                    'variantId' => '44291365208221',
+                    'variantId' => fake()->randomNumber(9),
                     'qty' => fake()->numberBetween(1, 5),
                 ],
                 [
-                    'variantId' => '44091187757213',
+                    'variantId' => fake()->randomNumber(9),
                     'qty' => fake()->numberBetween(1, 5),
                 ],
             ],
         ];
 
+        $result = $this->post('api/create-draft-order', $payload);
+
+        $this->assertDatabaseHas('draft_orders', [
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $payload['customerId'],
+            'status' => 'draft',
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'add',
+            'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
+    public function testUpdateDraftOrder()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
+        $customerId = '7031024844957';
+
+        Http::fake([
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/graphql.json' => Http::response(['data' => [
+                'draftOrderUpdate' => ['draftOrder' => ['id' => $draftOrderId]],
+            ]]),
+        ]);
+
+        $setting = Setting::factory()->create();
+        $draftOrder = DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'customerId' => $customerId,
+            'lineItems' => [
+                [
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(1, 5),
+                ],
+                [
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(5, 10),
+                ],
+                [
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(1, 5),
+                ],
+
+            ],
+        ];
+
+        $response = $this->post('api/update-draft-order', $payload);
+
+        $this->assertFalse($response->json('error'));
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'update',
+            'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
+    public function testUpdateDraftOrderWithCreateEndpoint()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
+        $customerId = '7031024844957';
+
+        Http::fake([
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/draft_orders/*.json' => Http::response(['draft_order' => [
+                'id' => 945730748573,
+                'email' => 'usama.asghar7868@gmail.com',
+                'taxes_included' => false,
+                'currency' => 'EUR',
+                'name' => '#D17',
+                'status' => 'open',
+                'line_items' => [
+                    [
+                        'id' => 57472423919773,
+                        'variant_id' => 44291365208221,
+                        'title' => 'Brown Throw Pillows',
+                        'variant_title' => null,
+                        'quantity' => 4,
+                        'price' => '20.54',
+                    ],
+                    [
+                        'id' => 57472423919773,
+                        'variant_id' => 44291365208221,
+                        'title' => 'Brown Throw Pillows',
+                        'variant_title' => null,
+                        'quantity' => 4,
+                        'price' => '20.54',
+                    ],
+                ],
+            ],
+            ]),
+            '*/graphql.json' => Http::response(['data' => [
+                'draftOrderUpdate' => ['draftOrder' => ['id' => $draftOrderId]],
+            ]]),
+        ]);
+
+        $setting = Setting::factory()->create();
+        $draftOrder = DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'customerId' => $customerId,
+            'lineItems' => [
+                [
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(1, 5),
+                ],
+                [
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(5, 10),
+                ],
+                [
+                    'variantId' => 44291365208221,
+                    'qty' => fake()->numberBetween(1, 5),
+                ],
+
+            ],
+        ];
+
         $response = $this->post('api/create-draft-order', $payload);
-        dd($response->json());
+
+        $this->assertFalse($response->json('error'));
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'update',
+            'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
     }
 }

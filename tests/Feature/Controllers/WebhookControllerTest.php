@@ -1,0 +1,280 @@
+<?php
+
+namespace Tests\Feature\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\DraftOrder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Shopify\Exception\InvalidWebhookException;
+use Tests\TestCase;
+
+class WebhookControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function testWebhookWithInvalidHeaders(): void
+    {
+        $this->withoutExceptionHandling();
+        $payload = [
+
+            'address1' => '1 Infinite Loop',
+            'address2' => 'Suite 100',
+            'checkout_api_supported' => true,
+            'city' => 'Cupertino',
+            'country' => 'US',
+            'country_code' => 'US',
+            'country_name' => 'United States',
+            'county_taxes' => null,
+        ];
+        $headers = [
+            'X-Shopify-Topic' => 'APP_UNINSTALLED',
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+        $this->expectException(InvalidWebhookException::class);
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+    }
+
+    public function testOrderUpdatedWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => fake()->randomNumber(9),
+            'admin_graphql_api_id' => $draftOrderId,
+            'status' => 'completed',
+            'line_items' => [
+                [
+                    'product_id' => fake()->randomNumber(9),
+                    'variant_id' => fake()->randomNumber(9),
+                    'title' => fake()->name,
+                    'quantity' => fake()->randomNumber(3),
+                ],
+            ],
+            'customer' => ['id' => fake()->randomNumber(9)],
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_UPDATE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseHas('draft_orders', [
+            'order_id' => $draftOrderId,
+            'status' => 'completed',
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'order completed',
+            'customer_id' => $payload['customer']['id'],
+            'order_id' => $payload['admin_graphql_api_id'],
+        ]);
+    }
+
+    public function testOrderUpdatedByCustomerWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => fake()->randomNumber(9),
+            'admin_graphql_api_id' => $draftOrderId,
+            'status' => 'open',
+            'line_items' => [
+                [
+                    'product_id' => fake()->randomNumber(9),
+                    'variant_id' => fake()->randomNumber(9),
+                    'title' => fake()->name,
+                    'quantity' => fake()->randomNumber(3),
+                ],
+            ],
+            'customer' => ['id' => fake()->randomNumber(9)],
+        ];
+
+        $activity = ActivityLog::factory([
+            'performer' => 'customer',
+            'verb' => 'update',
+            'customer_id' => $payload['customer']['id'],
+            'order_id' => $payload['admin_graphql_api_id'],
+        ])->create();
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_UPDATE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseMissing('activity_logs', [
+            'performer' => 'admin',
+            'verb' => 'update',
+            'customer_id' => $payload['customer']['id'],
+            'order_id' => $payload['admin_graphql_api_id'],
+        ]);
+    }
+
+    public function testOrderUpdatedByAdminWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => fake()->randomNumber(9),
+            'admin_graphql_api_id' => $draftOrderId,
+            'status' => 'open',
+            'line_items' => [
+                [
+                    'product_id' => fake()->randomNumber(9),
+                    'variant_id' => fake()->randomNumber(9),
+                    'title' => fake()->name,
+                    'quantity' => fake()->randomNumber(3),
+                ],
+            ],
+            'customer' => ['id' => fake()->randomNumber(9)],
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_UPDATE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'admin',
+            'verb' => 'update',
+            'customer_id' => $payload['customer']['id'],
+            'order_id' => $payload['admin_graphql_api_id'],
+        ]);
+    }
+
+    public function testOrderDeleteWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => '946023268509',
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_DELETE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseMissing('draft_orders', [
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
+    public function testOrderDeleteByAppWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => '946023268509',
+        ];
+
+        $activity = ActivityLog::factory([
+            'performer' => 'app',
+            'verb' => 'delete',
+            'customer_id' => $customerId,
+            'order_id' => $draftOrderId,
+        ])->create();
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_DELETE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseMissing('draft_orders', [
+            'order_id' => $draftOrderId,
+        ]);
+
+        $this->assertDatabaseMissing('activity_logs', [
+            'performer' => 'admin',
+            'verb' => 'delete',
+            'customer_id' => $customerId,
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
+    public function testOrderDeleteByAdminWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => '946023268509',
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_DELETE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseMissing('draft_orders', [
+            'order_id' => $draftOrderId,
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'admin',
+            'verb' => 'delete',
+            'customer_id' => $customerId,
+            'order_id' => $draftOrderId,
+        ]);
+    }
+}
