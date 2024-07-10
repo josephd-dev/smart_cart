@@ -40,7 +40,7 @@ class DeleteExpiredDraftOrdersCommand extends Command
             $orderTag = $order->tag;
             $levelHours = $settings->$orderTag;
             $orderCreatedAt = Carbon::parse($order->created_at);
-            $expiryTime = $orderCreatedAt->addHours($levelHours);
+            $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
 
             if ($expiryTime->lessThan($now)) {
                 $shopify->deleteDraftOrder($order->order_id);

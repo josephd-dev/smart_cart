@@ -67,6 +67,7 @@ class DraftOrderControllerTest extends TestCase
             ]),
         ]);
 
+        Setting::factory()->create();
         DraftOrder::factory([
             'order_id' => $draftOrderId,
             'customer_shopify_id' => $customerId,

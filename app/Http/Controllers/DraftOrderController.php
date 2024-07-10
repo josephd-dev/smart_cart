@@ -7,6 +7,8 @@ use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
 use App\Models\ActivityLog;
 use App\Models\DraftOrder;
+use App\Models\Setting;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class DraftOrderController extends Controller
@@ -30,11 +32,17 @@ class DraftOrderController extends Controller
         $draftOrder['line_items'] = $lineItems;
         $customerLvl = $this->getCustomerLvl($customerId, $shopify);
 
+        $setting = Setting::first();
+        $levelHours = $setting->$customerLvl;
+        $orderCreatedAt = Carbon::parse($customerDraftOrder->created_at);
+        $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
+
         return response()->json([
             'error' => false,
             'data' => [
                 'draftOrder' => $draftOrder,
-                'customerLvl' => $customerLvl,
+                'created_at' => $orderCreatedAt->toDateTimeString(),
+                'expire_at' => $expiryTime->toDateTimeString(),
             ],
         ]);
     }
