@@ -113,6 +113,13 @@ class DraftOrderControllerTest extends TestCase
             'customer_shopify_id' => $payload['customerId'],
             'status' => 'draft',
         ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'add',
+            'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
     }
 
     public function testUpdateDraftOrder()
@@ -156,6 +163,12 @@ class DraftOrderControllerTest extends TestCase
         $response = $this->post('api/update-draft-order', $payload);
 
         $this->assertFalse($response->json('error'));
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'update',
+            'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
     }
 
     public function testUpdateDraftOrderWithCreateEndpoint()
@@ -226,5 +239,12 @@ class DraftOrderControllerTest extends TestCase
         $response = $this->post('api/create-draft-order', $payload);
 
         $this->assertFalse($response->json('error'));
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'update',
+            'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
     }
 }

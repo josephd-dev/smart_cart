@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\CreateDraftOrder;
 use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
+use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 use Illuminate\Http\Request;
 
@@ -101,7 +102,14 @@ class DraftOrderController extends Controller
         $customer = ['customerId' => $request->customerId, 'customerLvl' => $lvlFound];
         if (! $customerDraftOrder) {
             $createDraftOrder = app(CreateDraftOrder::class);
-            $createDraftOrder->execute($request->lineItems, $customer);
+            $draftOrder = $createDraftOrder->execute($request->lineItems, $customer);
+
+            ActivityLog::create([
+                'performer' => 'customer',
+                'verb' => 'add',
+                'customer_id' => $request->customerId,
+                'order_id' => $draftOrder->order_id,
+            ]);
 
             return response()->json([
                 'error' => false,
@@ -111,6 +119,13 @@ class DraftOrderController extends Controller
             $updateDraftOrder = app(UpdateDraftOrder::class);
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($request->lineItems, $customerDraftOrder->order_id, $shopify);
             $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
+
+            ActivityLog::create([
+                'performer' => 'customer',
+                'verb' => 'update',
+                'customer_id' => $request->customerId,
+                'order_id' => $customerDraftOrder->order_id,
+            ]);
 
             return response()->json([
                 'error' => false,
@@ -165,6 +180,13 @@ class DraftOrderController extends Controller
         } else {
             $updateDraftOrder = app(UpdateDraftOrder::class);
             $updateDraftOrder->execute($request->lineItems, $customer, $customerDraftOrder);
+
+            ActivityLog::create([
+                'performer' => 'customer',
+                'verb' => 'update',
+                'customer_id' => $request->customerId,
+                'order_id' => $customerDraftOrder->order_id,
+            ]);
 
             return response()->json([
                 'error' => false,

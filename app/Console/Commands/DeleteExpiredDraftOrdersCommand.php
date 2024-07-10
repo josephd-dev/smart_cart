@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Clients\Shopify\Client;
+use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 use App\Models\Setting;
 use Carbon\Carbon;
@@ -44,6 +45,13 @@ class DeleteExpiredDraftOrdersCommand extends Command
             if ($expiryTime->lessThan($now)) {
                 $shopify->deleteDraftOrder($order->order_id);
                 $order->delete();
+
+                ActivityLog::create([
+                    'performer' => 'app',
+                    'verb' => 'delete',
+                    'customer_id' => $order->customer_shopify_id,
+                    'order_id' => $order->order_id,
+                ]);
             }
         }
     }
