@@ -4,34 +4,8 @@ on:
         branches:
             - cd
 jobs:
-    build:
-        runs-on: ubuntu-latest
-
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                  node-version: 18
-                  cache: "npm"
-
-            - name: Install NPM dependencies
-              run: npm install
-
-            - name: Compiling assets
-              run: npm run build
-
-            - name: Archive build artifacts
-              uses: actions/upload-artifact@v4
-              with:
-                  name: js-dist
-                  path: public/build
-
     deploy:
-        runs-on: ubuntu-latest
-        needs: [build]
+        runs-on: ubuntu-24.04
         steps:
             - name: Check out repository code
               uses: actions/checkout@v4
@@ -61,8 +35,3 @@ jobs:
             - name: Deploying to staging server
               run: ./vendor/bin/envoy run deploy
 
-            - name: Creating js build folder
-              run: mkdir build && cp -R assets/ manifest.json build
-
-            - name: Copying JS build to server
-              run: scp -r build/ dev@smartcart.robustapps.net:/var/www/smartcart/current/public/
