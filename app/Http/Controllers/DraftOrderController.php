@@ -198,7 +198,6 @@ class DraftOrderController extends Controller
     private function getAndMergePreviousDraftOrderLineItems(array $lineItems, string $orderId, Client $shopify)
     {
         $draftOrder = $shopify->getDraftOrder($orderId);
-
         foreach ($draftOrder['line_items'] as $lineItem) {
             $lineItems[] = [
                 'variantId' => $lineItem['variant_id'],
@@ -206,6 +205,20 @@ class DraftOrderController extends Controller
             ];
         }
 
-        return $lineItems;
+        $mergedLineItems = [];
+        foreach ($lineItems as $item) {
+            $variantId = $item['variantId'];
+            $qty = $item['qty'];
+
+            if (isset($mergedLineItems[$variantId])) {
+                $mergedLineItems[$variantId] += $qty;
+            } else {
+                $mergedLineItems[$variantId] = $qty;
+            }
+        }
+
+        return array_map(function ($variantId, $qty) {
+            return ['variantId' => $variantId, 'qty' => $qty];
+        }, array_keys($mergedLineItems), $mergedLineItems);
     }
 }

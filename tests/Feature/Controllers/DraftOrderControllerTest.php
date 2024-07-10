@@ -229,7 +229,7 @@ class DraftOrderControllerTest extends TestCase
                     'qty' => fake()->numberBetween(5, 10),
                 ],
                 [
-                    'variantId' => fake()->randomNumber(9),
+                    'variantId' => 44291365208221,
                     'qty' => fake()->numberBetween(1, 5),
                 ],
 
