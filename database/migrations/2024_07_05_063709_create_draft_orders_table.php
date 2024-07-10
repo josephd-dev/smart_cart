@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('customer_shopify_id');
             $table->string('status');
             $table->string('tag');
+            $table->boolean('is_expire_notification_sent')->default(false);
             $table->timestamps();
         });
     }

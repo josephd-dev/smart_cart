@@ -14,5 +14,6 @@ class DraftOrder extends Model
         'customer_shopify_id',
         'status',
         'tag',
+        'is_expire_notification_sent',
     ];
 }

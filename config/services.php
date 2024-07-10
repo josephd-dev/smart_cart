@@ -42,4 +42,8 @@ return [
         'secret' => env('SHOPIFY_API_SECRET'),
     ],
 
+    'resend' => [
+        'key' => env('RESEND_KEY'),
+    ],
+
 ];

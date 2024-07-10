@@ -30,7 +30,6 @@ class DeleteExpiredDraftOrdersCommand extends Command
      */
     public function handle(Client $shopify): void
     {
-        info('Job queued to delete expired draft orders.');
 
         $now = Carbon::now();
         $settings = Setting::first();
