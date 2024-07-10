@@ -10,11 +10,6 @@ jobs:
             - name: Check out repository code
               uses: actions/checkout@v4
 
-            - name: Download js build
-              uses: actions/download-artifact@v4
-              with:
-                  name: js-dist
-
             - name: Install laravel envoy
               uses: php-actions/composer@v6
               with:
