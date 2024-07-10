@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,10 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
         Route::post('/', [SettingController::class, 'createOrUpdate']);
         Route::get('/list', [SettingController::class, 'index']);
         Route::delete('/delete', [SettingController::class, 'delete']);
+    });
+
+    Route::group(['prefix' => 'activity-logs'], function () {
+        Route::get('/list', [ActivityLogController::class, 'index']);
     });
 
     Route::get('/register-webhook', [WebhookController::class, 'registerWebhooks']);
