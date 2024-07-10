@@ -90,6 +90,26 @@ class Client
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
     }
 
+    public function deleteDraftOrder(string $orderId): array
+    {
+        $query = '
+          mutation draftOrderDelete($input: DraftOrderDeleteInput!) {
+                draftOrderDelete(input: $input) {
+                    deletedId
+                    userErrors{
+                        field
+                        message
+                    }
+                }
+            }
+        ';
+        $variables = [
+            'input' => ['id' => $orderId],
+        ];
+
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
+    }
+
     public function webhookSubscriptions(int $count = 10): array
     {
         $query = <<<Query

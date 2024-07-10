@@ -179,7 +179,7 @@ class DraftOrderController extends Controller
 
         foreach ($draftOrder['line_items'] as $lineItem) {
             $lineItems[] = [
-                'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variant_id'],
+                'variantId' => $lineItem['variant_id'],
                 'qty' => $lineItem['quantity'],
             ];
         }

@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Clients\Shopify\Client;
+use App\Models\DraftOrder;
+use App\Models\Setting;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
+
+class DeleteExpiredDraftOrdersCommand extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'app:delete-expired-draft-orders-command';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Command description';
+
+    /**
+     * Execute the console command.
+     */
+    public function handle(Client $shopify): void
+    {
+        info('Job queued to delete expired draft orders.');
+
+        $now = Carbon::now();
+        $settings = Setting::first();
+        $orders = DraftOrder::where('status', 'draft')->get();
+
+        foreach ($orders as $order) {
+            $orderTag = $order->tag;
+            $levelHours = $settings->$orderTag;
+            $orderCreatedAt = Carbon::parse($order->created_at);
+            $expiryTime = $orderCreatedAt->addHours($levelHours);
+
+            if ($expiryTime->lessThan($now)) {
+                $shopify->deleteDraftOrder($order->order_id);
+                $order->delete();
+            }
+        }
+    }
+}
