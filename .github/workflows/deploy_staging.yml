@@ -2,7 +2,7 @@ name: Staging Deployment
 on:
     push:
         branches:
-            - development
+            - cd
 jobs:
     build:
         runs-on: ubuntu-latest
@@ -54,6 +54,9 @@ jobs:
                   host='smartcart.robustapps.net'
                   hosts="$(dig +short "$host" | grep -v '\.$' | sed -z 's|\n|,|g')$host"
                   ssh-keyscan -H "$hosts" > ~/.ssh/known_hosts
+
+            - name: Checking php version
+              run: php -v
 
             - name: Deploying to staging server
               run: ./vendor/bin/envoy run deploy
