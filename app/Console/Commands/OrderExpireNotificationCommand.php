@@ -39,17 +39,23 @@ class OrderExpireNotificationCommand extends Command
         $orders = DraftOrder::where('status', 'draft')->get();
 
         foreach ($orders as $order) {
+            info($order);
             $orderTag = $order->tag;
             $levelHours = $settings->$orderTag;
             $orderCreatedAt = Carbon::parse($order->created_at);
             $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
 
             $remainingTime = $expiryTime->diffInHours($now);
+            info('remaing time');
+            info($now);
+            info($expiryTime);
+            info($remainingTime);
 
+            info($remainingTime);
             if ($remainingTime <= 24) {
                 if (! $order->is_expire_notification_sent) {
                     $customerDetails = $shopify->getCustomerDetails($order->customer_shopify_id);
-
+                    info($customerDetails);
                     Mail::to($customerDetails['email'])
                         ->send(new OrderExpireNotification($expiryTime->toDateTimeString()));
 

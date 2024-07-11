@@ -40,7 +40,7 @@ class CreateDraftOrder
             'order_id' => $shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id'],
             'customer_shopify_id' => $customer['id'],
             'status' => 'draft',
-            'tag' => $tag,
+            'tag' => $customerLvl,
         ]);
     }
 }

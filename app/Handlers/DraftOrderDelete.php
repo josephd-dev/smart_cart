@@ -33,6 +33,7 @@ class DraftOrderDelete
             ActivityLog::create([
                 'performer' => 'admin',
                 'verb' => 'delete',
+                'message' => 'Admin Delete Order # '.$draftOrder->order_id,
                 'customer_id' => $draftOrder->customer_shopify_id,
                 'order_id' => $draftOrder->order_id,
             ]);

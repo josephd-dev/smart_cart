@@ -84,7 +84,7 @@ class DraftOrderController extends Controller
         ]);
 
         $customer = $getCustomerInfo->execute($request->customerId);
-
+        info($customer);
         if ($customer['lvlFound'] == null) {
             return response()->json([
                 'error' => true,
@@ -115,9 +115,7 @@ class DraftOrderController extends Controller
             ]);
         } else {
             $updateDraftOrder = app(UpdateDraftOrder::class);
-            $generateMessageForUpdateOrder = app(GenerateMessageForUpdateOrder::class);
-            $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
-            $lineItems = $this->getAndMergePreviousDraftOrderLineItems($request->lineItems, $customerDraftOrder->order_id, $shopify);
+             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($request->lineItems, $customerDraftOrder->order_id, $shopify);
             $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $request->lineItems);
 
@@ -190,11 +188,15 @@ class DraftOrderController extends Controller
             ]);
         } else {
             $updateDraftOrder = app(UpdateDraftOrder::class);
+            $generateMessageForUpdateOrder = app(GenerateMessageForUpdateOrder::class);
+            $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
+           
             $updateDraftOrder->execute($request->lineItems, $customer, $customerDraftOrder);
 
             ActivityLog::create([
                 'performer' => 'customer',
                 'verb' => 'update',
+                'message' => $message,
                 'customer_id' => $request->customerId,
                 'order_id' => $customerDraftOrder->order_id,
             ]);

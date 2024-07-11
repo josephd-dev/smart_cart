@@ -19,6 +19,7 @@ class DraftOrderUpdateHandler
             ActivityLog::create([
                 'performer' => 'customer',
                 'verb' => 'order completed',
+                'message' => 'Customer Completed Order # '. $order['admin_graphql_api_id'],
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
@@ -37,6 +38,7 @@ class DraftOrderUpdateHandler
                 ActivityLog::create([
                     'performer' => 'admin',
                     'verb' => 'update',
+                    'message' => 'Admin Update Order # '. $order['admin_graphql_api_id'],
                     'customer_id' => $order['customer']['id'],
                     'order_id' => $order['admin_graphql_api_id'],
                 ]);

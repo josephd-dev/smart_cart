@@ -50,21 +50,27 @@
             <body class="bg-gray-100">
                 {{-- {{ dd($activityLogs) }} --}}
                 <div class="container mx-auto p-4">
-                    <div id="logs-container" class="bg-white shadow-md rounded-lg py-2">
+                    <div id="logs-container" class="bg-white shadow-md rounded-lg py-2 overflow-hidden">
                         <table class="min-w-full divide-y divide-gray-200">
-                            <tbody id="logs-tbody" class="bg-white divide-y divide-gray-200">
+                            <tbody id="logs-tbody" class="bg-white divide-y divide-gray-200 overflow-hidden">
                                 <!-- More data will be appended here -->
                                 @isset($activityLogs)
-                                    @foreach($activityLogs as $activityLog)
-                                       
-                                        <tr>
-                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                <div>{{  $activityLog->verb }}</div>
-                                                <div>{{  $activityLog->created_at }}</div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                @endisset
+                                @forelse($activityLogs as $activityLog)
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 overflow-hidden">
+                                            <div title="{{ $activityLog->message }}">{{ $activityLog->message }}</div>
+                                            <div>{{ $activityLog->created_at }}</div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 overflow-hidden">
+                                            No activity logs are available.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            @endisset
+                            
                             </tbody>
                         </table>
                         <div class="px-4 pb-4">
@@ -202,7 +208,7 @@
                 };
     
                 try {
-                    const response = await fetch('/setting/create-or-update', {
+                    const response = await fetch('/setting', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
