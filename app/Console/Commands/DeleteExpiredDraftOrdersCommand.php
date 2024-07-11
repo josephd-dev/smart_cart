@@ -48,6 +48,7 @@ class DeleteExpiredDraftOrdersCommand extends Command
                 ActivityLog::create([
                     'performer' => 'app',
                     'verb' => 'delete',
+                    'message' => 'Order # '.$order->order_id.' has been deleted due to expiration',
                     'customer_id' => $order->customer_shopify_id,
                     'order_id' => $order->order_id,
                 ]);

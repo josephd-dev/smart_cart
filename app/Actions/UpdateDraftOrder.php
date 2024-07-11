@@ -22,7 +22,7 @@ class UpdateDraftOrder
         }
 
         $setting = Setting::first();
-        $customerLvl = $customer['customerLvl'];
+        $customerLvl = $customer['lvlFound'];
         $tag = $setting->$customerLvl;
 
         $draftOrder = [

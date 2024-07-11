@@ -13,7 +13,7 @@ class CreateDraftOrder
     public function execute(array $lineItemsData, array $customer): DraftOrder
     {
 
-        $customerId = 'gid://shopify/Customer/'.$customer['customerId'];
+        $customerId = 'gid://shopify/Customer/'.$customer['id'];
 
         $lineItems = [];
 
@@ -25,7 +25,7 @@ class CreateDraftOrder
         }
 
         $setting = Setting::first();
-        $customerLvl = $customer['customerLvl'];
+        $customerLvl = $customer['lvlFound'];
         $tag = $setting->$customerLvl;
 
         $draftOrder = [
@@ -38,7 +38,7 @@ class CreateDraftOrder
 
         return DraftOrder::create([
             'order_id' => $shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id'],
-            'customer_shopify_id' => $customer['customerId'],
+            'customer_shopify_id' => $customer['id'],
             'status' => 'draft',
             'tag' => $tag,
         ]);

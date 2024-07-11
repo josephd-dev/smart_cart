@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateDraftOrder;
 use App\Actions\DeleteOrderIfNoLineItemFound;
+use App\Actions\GenerateMessageForUpdateOrder;
+use App\Actions\GetCustomerInfo;
 use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
 use App\Models\ActivityLog;
@@ -14,7 +16,7 @@ use Illuminate\Http\Request;
 
 class DraftOrderController extends Controller
 {
-    public function index(string $customerId, Client $shopify)
+    public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
@@ -31,7 +33,9 @@ class DraftOrderController extends Controller
         $lineItems = $this->getProductImages($draftOrder['line_items'], $shopify);
 
         $draftOrder['line_items'] = $lineItems;
-        $customerLvl = $this->getCustomerLvl($customerId, $shopify);
+        $customer = $getCustomerInfo->execute($customerId);
+
+        $customerLvl = $customer['lvlFound'];
 
         $setting = Setting::first();
         $levelHours = $setting->$customerLvl;
@@ -69,35 +73,19 @@ class DraftOrderController extends Controller
         return $lineItems;
     }
 
-    private function getCustomerLvl(string $customerId, Client $shopify)
-    {
-        $customerDetails = $shopify->getCustomerDetails($customerId);
-        $tags = array_map('trim', explode(',', $customerDetails['tags']));
-
-        $lvlFound = null;
-        $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
-
-        foreach ($tags as $tag) {
-            if (in_array($tag, $levels)) {
-                $lvlFound = $tag;
-                break;
-            }
-        }
-
-        return $lvlFound;
-    }
-
-    public function create(Request $request, Client $shopify)
+    public function create(Request $request, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
         $request->validate([
             'customerId' => ['required'],
             'lineItems' => ['required', 'array'],
             'lineItems.*.variantId' => ['required'],
+            'lineItems.*.name' => ['required', 'string'],
             'lineItems.*.qty' => ['required', 'numeric'],
         ]);
 
-        $lvlFound = $this->getCustomerLvl($request->customerId, $shopify);
-        if ($lvlFound == null) {
+        $customer = $getCustomerInfo->execute($request->customerId);
+
+        if ($customer['lvlFound'] == null) {
             return response()->json([
                 'error' => true,
                 'message' => 'You cannot reserve items',
@@ -108,15 +96,16 @@ class DraftOrderController extends Controller
             ->where('status', 'draft')
             ->first();
 
-        $customer = ['customerId' => $request->customerId, 'customerLvl' => $lvlFound];
         if (! $customerDraftOrder) {
             $createDraftOrder = app(CreateDraftOrder::class);
             $draftOrder = $createDraftOrder->execute($request->lineItems, $customer);
+            $message = $this->generateMessageForOrderCreate($customer['name'], $request->lineItems);
 
             ActivityLog::create([
                 'performer' => 'customer',
                 'verb' => 'add',
                 'customer_id' => $request->customerId,
+                'message' => $message,
                 'order_id' => $draftOrder->order_id,
             ]);
 
@@ -126,12 +115,16 @@ class DraftOrderController extends Controller
             ]);
         } else {
             $updateDraftOrder = app(UpdateDraftOrder::class);
+            $generateMessageForUpdateOrder = app(GenerateMessageForUpdateOrder::class);
+            $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($request->lineItems, $customerDraftOrder->order_id, $shopify);
             $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
+            $message = $this->generateMessageForOrderCreate($customer['name'], $request->lineItems);
 
             ActivityLog::create([
                 'performer' => 'customer',
                 'verb' => 'update',
+                'message' => $message,
                 'customer_id' => $request->customerId,
                 'order_id' => $customerDraftOrder->order_id,
             ]);
@@ -144,13 +137,25 @@ class DraftOrderController extends Controller
 
     }
 
-    public function update(Request $request, Client $shopify, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound)
+    private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
+    {
+        $message = 'Customer  '.$customerName.' has reserved '.count($lineItems).' products.';
+        foreach ($lineItems as $lineItem) {
+            $message .= 'Product: '.$lineItem['name'].', Quantity: '.$lineItem['qty'].',';
+        }
+
+        return $message;
+    }
+
+    public function update(Request $request, Client $shopify, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound, GetCustomerInfo $getCustomerInfo)
     {
         $request->validate([
             'customerId' => ['required'],
             'lineItems' => ['nullable', 'array'],
             'lineItems.*.variantId' => ['nullable'],
             'lineItems.*.qty' => ['nullable', 'numeric'],
+            'lineItems.*.name' => ['required', 'string'],
+
         ]);
 
         if (empty($request->lineItems)) {
@@ -162,20 +167,9 @@ class DraftOrderController extends Controller
             ]);
         }
 
-        $customerDetails = $shopify->getCustomerDetails($request->customerId);
-        $tags = array_map('trim', explode(',', $customerDetails['tags']));
+        $customer = $getCustomerInfo->execute($request->customerId);
 
-        $lvlFound = null;
-        $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
-
-        foreach ($tags as $tag) {
-            if (in_array($tag, $levels)) {
-                $lvlFound = $tag;
-                break;
-            }
-        }
-
-        if ($lvlFound == null) {
+        if ($customer['lvlFound'] == null) {
             return response()->json([
                 'error' => true,
                 'message' => 'You cannot reserve items',
@@ -186,7 +180,6 @@ class DraftOrderController extends Controller
             ->where('status', 'draft')
             ->first();
 
-        $customer = ['customerId' => $request->customerId, 'customerLvl' => $lvlFound];
         if (! $customerDraftOrder) {
             $createDraftOrder = app(CreateDraftOrder::class);
             $createDraftOrder->execute($request->lineItems, $customer);

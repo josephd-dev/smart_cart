@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('verb');
             $table->string('customer_id');
             $table->string('order_id');
+            $table->mediumText('message')->nullable();
             $table->timestamps();
         });
     }

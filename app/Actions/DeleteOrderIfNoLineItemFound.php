@@ -22,6 +22,7 @@ class DeleteOrderIfNoLineItemFound
         ActivityLog::create([
             'performer' => 'customer',
             'verb' => 'delete',
+            'message' => 'Order # '.$customerDraftOrder->order_id.' has been deleted by customer',
             'customer_id' => $customerDraftOrder->customer_shopify_id,
             'order_id' => $customerDraftOrder->order_id,
         ]);

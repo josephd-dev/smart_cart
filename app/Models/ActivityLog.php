@@ -14,5 +14,6 @@ class ActivityLog extends Model
         'verb',
         'customer_id',
         'order_id',
+        'message',
     ];
 }
