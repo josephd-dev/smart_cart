@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateDraftOrder;
+use App\Actions\DeleteOrderIfNoLineItemFound;
 use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
 use App\Models\ActivityLog;
@@ -143,14 +144,23 @@ class DraftOrderController extends Controller
 
     }
 
-    public function update(Request $request, Client $shopify)
+    public function update(Request $request, Client $shopify, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound)
     {
         $request->validate([
             'customerId' => ['required'],
-            'lineItems' => ['required', 'array'],
-            'lineItems.*.variantId' => ['required'],
-            'lineItems.*.qty' => ['required', 'numeric'],
+            'lineItems' => ['nullable', 'array'],
+            'lineItems.*.variantId' => ['nullable'],
+            'lineItems.*.qty' => ['nullable', 'numeric'],
         ]);
+
+        if (empty($request->lineItems)) {
+            $deleteOrderIfNoLineItemFound->execute($request->customerId);
+
+            return response()->json([
+                'error' => false,
+                'message' => 'Draft Order deleted successfully',
+            ]);
+        }
 
         $customerDetails = $shopify->getCustomerDetails($request->customerId);
         $tags = array_map('trim', explode(',', $customerDetails['tags']));

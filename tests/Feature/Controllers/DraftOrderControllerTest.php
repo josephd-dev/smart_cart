@@ -172,6 +172,43 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
+    public function testUpdateDraftOrderWithEmptyLineItems()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
+        $customerId = '7031024844957';
+
+        Http::fake([
+            '*/graphql.json' => Http::response(['data' => [
+                'draftOrderDelete' => ['deletedId' => $draftOrderId],
+            ]]),
+        ]);
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'customerId' => $customerId,
+            'lineItems' => [],
+        ];
+
+        $response = $this->post('api/update-draft-order', $payload);
+
+        $this->assertFalse($response->json('error'));
+        $this->assertDatabaseMissing('draft_orders', [
+            'order_id' => $draftOrderId,
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'delete',
+            'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
     public function testUpdateDraftOrderWithCreateEndpoint()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
