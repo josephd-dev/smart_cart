@@ -28,6 +28,7 @@
     @keyframes spin {
         to { transform: rotate(360deg); }
     }
+
 </style>
 <x-app-layout>
     <div>
@@ -47,14 +48,30 @@
 
             
             <body class="bg-gray-100">
-
+                {{-- {{ dd($activityLogs) }} --}}
                 <div class="container mx-auto p-4">
                     <div id="logs-container" class="bg-white shadow-md rounded-lg py-2">
                         <table class="min-w-full divide-y divide-gray-200">
                             <tbody id="logs-tbody" class="bg-white divide-y divide-gray-200">
                                 <!-- More data will be appended here -->
+                                @isset($activityLogs)
+                                    @foreach($activityLogs as $activityLog)
+                                       
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                <div>{{  $activityLog->verb }}</div>
+                                                <div>{{  $activityLog->created_at }}</div>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                @endisset
                             </tbody>
                         </table>
+                        <div class="px-4">
+
+                            {!! $activityLogs->links() !!}
+                        </div>
+
                         <div id="loading-spinner" class="flex justify-center py-4 hidden-spinner">
                             <div class="spinner spinner-table"></div>
                         </div>
@@ -219,59 +236,7 @@
             });
             modalCloseButton.addEventListener("click", () => {
                 modalComponent.classList.add("hidden");
-            });
-    
-            // Simulated API logs data
-            const logs = [
-                { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-                { timestamp: '2024-07-05 12:40:22', user: 'Admin User', action: 'Removed a tag', details: 'Tag \'New\' removed from Customer 3' },
-                // Add more static data as needed
-            ];
-    
-            let page = 0;
-            const itemsPerPage = 10;
-    
-            // Function to fetch logs
-            const fetchLogs = () => {
-                loadingSpinner.classList.remove('hidden-spinner');
-    
-                setTimeout(() => {
-                    const start = page * itemsPerPage;
-                    const end = start + itemsPerPage;
-                    const newLogs = logs.slice(start, end);
-    
-                    newLogs.forEach(log => {
-                        const row = document.createElement('tr');
-                        row.innerHTML = `
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                <div>${log.details}</div>
-                                <div>${log.timestamp}</div>
-                            </td>
-                        `;
-                        logsTbody.appendChild(row);
-                    });
-    
-                    if (newLogs.length < itemsPerPage) {
-                        window.removeEventListener('scroll', handleScroll);
-                    }
-    
-                    loadingSpinner.classList.add('hidden-spinner');
-                    page++;
-                }, 1000); // Simulate network delay
-            };
-    
-            // Function to handle scroll event
-            const handleScroll = () => {
-                const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
-    
-                if (scrollTop + clientHeight >= scrollHeight - 5) {
-                    fetchLogs();
-                }
-            };
-    
-            // Event listener for scroll
-            window.addEventListener('scroll', handleScroll);
-            fetchLogs(); // Initial call to fetch logs
+            });            
         });
     </script>
     

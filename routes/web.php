@@ -3,6 +3,8 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\WebhookController;
+use App\Models\ActivityLog;
+
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -31,6 +33,8 @@ Route::middleware([
     'verified',
 ])->group(function () {
     Route::get('/dashboard', function () {
-        return view('dashboard');
+        $activityLogs = ActivityLog::latest()->paginate(10);
+
+        return view('dashboard', compact('activityLogs'));
     })->name('dashboard');
 });
