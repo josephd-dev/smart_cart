@@ -67,7 +67,7 @@
                                 @endisset
                             </tbody>
                         </table>
-                        <div class="px-4">
+                        <div class="px-4 pb-4">
 
                             {!! $activityLogs->links() !!}
                         </div>
