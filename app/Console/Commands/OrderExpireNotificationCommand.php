@@ -45,7 +45,7 @@ class OrderExpireNotificationCommand extends Command
             $orderCreatedAt = Carbon::parse($order->created_at);
             $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
 
-            $remainingTime = $expiryTime->diffInHours($now);
+            $remainingTime = $now->diffInHours($expiryTime);
             info('remaing time');
             info($now);
             info($expiryTime);
