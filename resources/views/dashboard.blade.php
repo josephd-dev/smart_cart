@@ -52,13 +52,13 @@
                 <div class="container mx-auto p-4">
                     <div id="logs-container" class="bg-white shadow-md rounded-lg py-2 overflow-hidden">
                         <table class="min-w-full divide-y divide-gray-200">
-                            <tbody id="logs-tbody" class="bg-white divide-y divide-gray-200 overflow-hidden">
+                            <tbody id="logs-tbody" class="bg-white divide-y divide-gray-200">
                                 <!-- More data will be appended here -->
                                 @isset($activityLogs)
                                 @forelse($activityLogs as $activityLog)
                                     <tr>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 overflow-hidden">
-                                            <div title="{{ $activityLog->message }}">{{ $activityLog->message }}</div>
+                                            <div class="max-w-[95%] overflow-x-auto truncate" title="{{ $activityLog->message }}">{{ $activityLog->message }}</div>
                                             <div>{{ $activityLog->created_at }}</div>
                                         </td>
                                     </tr>
@@ -69,19 +69,17 @@
                                         </td>
                                     </tr>
                                 @endforelse
-                            @endisset
-                            
+                                @endisset
                             </tbody>
                         </table>
                         <div class="px-4 pb-4">
-
                             {!! $activityLogs->links() !!}
                         </div>
-
                         <div id="loading-spinner" class="flex justify-center py-4 hidden-spinner">
                             <div class="spinner spinner-table"></div>
                         </div>
                     </div>
+                </div>
                 </div>
                 
                 </body>
