@@ -84,7 +84,7 @@ class DraftOrderController extends Controller
         ]);
 
         $customer = $getCustomerInfo->execute($request->customerId);
-        info($customer);
+
         if ($customer['lvlFound'] == null) {
             return response()->json([
                 'error' => true,
@@ -138,9 +138,6 @@ class DraftOrderController extends Controller
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
         $message = 'Customer  '.$customerName.' has reserved '.count($lineItems).' products.';
-        foreach ($lineItems as $lineItem) {
-            $message .= 'Product: '.$lineItem['name'].', Quantity: '.$lineItem['qty'].',';
-        }
 
         return $message;
     }
