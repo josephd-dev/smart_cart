@@ -45,7 +45,7 @@ class GenerateMessageForUpdateOrder
             }
 
             if (! $lineItemFound) {
-                $message .= ' removed product '.$prevlineItem['name'].' from their reserved products.';
+                $message .= ' removed product '.$prevlineItem['title'].' from their reserved products.';
             }
         }
 

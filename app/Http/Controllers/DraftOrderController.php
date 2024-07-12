@@ -115,7 +115,7 @@ class DraftOrderController extends Controller
             ]);
         } else {
             $updateDraftOrder = app(UpdateDraftOrder::class);
-             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($request->lineItems, $customerDraftOrder->order_id, $shopify);
+            $lineItems = $this->getAndMergePreviousDraftOrderLineItems($request->lineItems, $customerDraftOrder->order_id, $shopify);
             $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $request->lineItems);
 
@@ -145,7 +145,7 @@ class DraftOrderController extends Controller
         return $message;
     }
 
-    public function update(Request $request, Client $shopify, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound, GetCustomerInfo $getCustomerInfo)
+    public function update(Request $request, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound, GetCustomerInfo $getCustomerInfo)
     {
         $request->validate([
             'customerId' => ['required'],
@@ -190,7 +190,7 @@ class DraftOrderController extends Controller
             $updateDraftOrder = app(UpdateDraftOrder::class);
             $generateMessageForUpdateOrder = app(GenerateMessageForUpdateOrder::class);
             $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
-           
+
             $updateDraftOrder->execute($request->lineItems, $customer, $customerDraftOrder);
 
             ActivityLog::create([

@@ -61,7 +61,7 @@ class DraftOrderControllerTest extends TestCase
         $productId = fake()->randomNumber(9);
 
         Http::fake([
-            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
             '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
             '*graphql.json' => Http::sequence()
                 ->push(['data' => ['draftOrderCreate' => ['draftOrder' => ['id' => $draftOrderId]]]], 200),
@@ -105,9 +105,11 @@ class DraftOrderControllerTest extends TestCase
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = '7031024844957';
+        $productId = fake()->randomNumber(9);
 
         Http::fake([
-            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
             '*/graphql.json' => Http::response(['data' => [
                 'draftOrderUpdate' => ['draftOrder' => ['id' => $draftOrderId]],
             ]]),
@@ -199,7 +201,7 @@ class DraftOrderControllerTest extends TestCase
         $customerId = '7031024844957';
 
         Http::fake([
-            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
             '*/draft_orders/*.json' => Http::response(['draft_order' => [
                 'id' => 945730748573,
                 'email' => 'usama.asghar7868@gmail.com',
