@@ -119,6 +119,9 @@ class Shopify extends TestFaker
                     'variant_title' => null,
                     'quantity' => 4,
                     'price' => '20.54',
+                    'applied_discount' => [
+                        'amount' => 5,
+                    ],
                 ],
                 [
                     'id' => 57472423919773,

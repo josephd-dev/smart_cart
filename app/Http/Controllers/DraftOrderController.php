@@ -30,7 +30,7 @@ class DraftOrderController extends Controller
         }
 
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
-        $lineItems = $this->getProductImages($draftOrder['line_items'], $shopify);
+        $lineItems = $this->getProductImagesAndSubTotals($draftOrder['line_items'], $shopify);
 
         $draftOrder['line_items'] = $lineItems;
         $customer = $getCustomerInfo->execute($customerId);
@@ -52,7 +52,7 @@ class DraftOrderController extends Controller
         ]);
     }
 
-    private function getProductImages(array $lineItems, Client $shopify)
+    private function getProductImagesAndSubTotals(array $lineItems, Client $shopify)
     {
         $productIds = [];
         foreach ($lineItems as $lineItem) {
@@ -63,6 +63,16 @@ class DraftOrderController extends Controller
         $productDetails = $shopify->getMultipleProduct($productIds);
 
         foreach ($lineItems as $index => $lineItem) {
+
+            $totalPrice = $lineItem['quantity'] * $lineItem['price'];
+            $subTotal = $totalPrice;
+            if (isset($lineItem['applied_discount'])) {
+                $subTotal -= $lineItem['applied_discount']['amount'];
+            }
+
+            $lineItems[$index]['total_price'] = $totalPrice;
+            $lineItems[$index]['sub_total'] = $subTotal;
+
             foreach ($productDetails as $product) {
                 if ($product['id'] == $lineItem['product_id']) {
                     $lineItems[$index]['product_image'] = $product['image']['src'];
