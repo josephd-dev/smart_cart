@@ -11,6 +11,21 @@ class DraftOrderCreateHandler
     {
         info($order);
 
+        $tags = array_map('trim', explode(',', $order['tags']));
+        info($tags);
+        $smartTagFound = false;
+
+        foreach ($tags as $tag) {
+            if ($tag == 'smart_cart') {
+                $smartTagFound = true;
+                break;
+            }
+        }
+
+        if (! $smartTagFound) {
+            return;
+        }
+
         $tags = array_map('trim', explode(',', $order['customer']['tags']));
 
         $lvlFound = null;
