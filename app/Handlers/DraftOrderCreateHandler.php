@@ -11,6 +11,13 @@ class DraftOrderCreateHandler
     {
         info($order);
 
+        $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])
+            ->exists();
+
+        if ($orderExists) {
+            return;
+        }
+
         $tags = array_map('trim', explode(',', $order['tags']));
         info($tags);
         $smartTagFound = false;
