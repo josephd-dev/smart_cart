@@ -10,10 +10,16 @@ class DraftOrderDelete
 {
     public function handle(string $shopName, array $order): void
     {
-        info($order);
         $orderId = 'gid://shopify/DraftOrder/'.$order['id'];
 
         $draftOrder = DraftOrder::where('order_id', $orderId)->first();
+
+        if (! $draftOrder) {
+            \logger()->info('Order not found when deleting draft order id ', ['order_id' => $order['id']]);
+
+            return;
+        }
+
         DraftOrder::where('order_id', $orderId)
             ->delete();
 

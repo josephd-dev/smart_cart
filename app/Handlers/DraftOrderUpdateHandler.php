@@ -10,6 +10,14 @@ class DraftOrderUpdateHandler
 {
     public function handle(string $shopName, array $order): void
     {
+        $draftOrder = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->first();
+
+        if (! $draftOrder) {
+            \logger()->info('Order not found when update draft order id ', ['order_id' => $order['id']]);
+
+            return;
+        }
+
         if ($order['status'] == 'completed') {
             DraftOrder::where('order_id', $order['admin_graphql_api_id'])
                 ->update([
@@ -19,7 +27,7 @@ class DraftOrderUpdateHandler
             ActivityLog::create([
                 'performer' => 'customer',
                 'verb' => 'order completed',
-                'message' => 'Customer Completed Order # '. $order['admin_graphql_api_id'],
+                'message' => 'Customer Completed Order # '.$order['admin_graphql_api_id'],
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
@@ -38,7 +46,7 @@ class DraftOrderUpdateHandler
                 ActivityLog::create([
                     'performer' => 'admin',
                     'verb' => 'update',
-                    'message' => 'Admin Update Order # '. $order['admin_graphql_api_id'],
+                    'message' => 'Admin Update Order # '.$order['admin_graphql_api_id'],
                     'customer_id' => $order['customer']['id'],
                     'order_id' => $order['admin_graphql_api_id'],
                 ]);
