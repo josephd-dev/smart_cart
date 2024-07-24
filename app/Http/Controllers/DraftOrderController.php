@@ -93,7 +93,7 @@ class DraftOrderController extends Controller
             'lineItems.*.qty' => ['required', 'numeric'],
         ]);
 
-        $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $shopify);
+        $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $request->customerId, $shopify);
         if (! $result['status']) {
             return response()->json([
                 'error' => true,
@@ -203,7 +203,7 @@ class DraftOrderController extends Controller
 
         ]);
 
-        $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $shopify);
+        $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $request->customerId, $shopify);
         if (! $result['status']) {
             return response()->json([
                 'error' => true,
