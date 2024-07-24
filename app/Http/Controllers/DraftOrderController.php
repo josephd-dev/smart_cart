@@ -175,7 +175,7 @@ class DraftOrderController extends Controller
                 }
             }
 
-            if ($shopifyVariant['inventory_quantity'] <= $differenceQty) {
+            if ($shopifyVariant['inventory_quantity'] < $differenceQty) {
                 $product = $shopify->getProduct($shopifyVariant['product_id']);
 
                 return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
