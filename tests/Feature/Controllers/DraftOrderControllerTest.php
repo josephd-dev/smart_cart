@@ -101,10 +101,10 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
-    public function testUpdateDraftOrder()
+    public function testUpdateDraftOrderOnly()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
-        $customerId = '7031024844957';
+        $customerId = fake()->randomNumber(9);
         $productId = fake()->randomNumber(9);
 
         Http::fake([
@@ -129,18 +129,19 @@ class DraftOrderControllerTest extends TestCase
                     'variantId' => fake()->randomNumber(9),
                     'qty' => fake()->numberBetween(1, 5),
                     'name' => fake()->name(),
-
+                    'applied_discount' => [
+                        'description' => '',
+                        'value' => 25,
+                        'amount' => 7.50,
+                        'value_type' => 'percentage',
+                        'title' => 'Buy 2 Get 1 Free',
+                    ],
                 ],
                 [
                     'variantId' => fake()->randomNumber(9),
                     'qty' => fake()->numberBetween(5, 10),
                     'name' => fake()->name(),
-
-                ],
-                [
-                    'variantId' => fake()->randomNumber(9),
-                    'qty' => fake()->numberBetween(1, 5),
-                    'name' => fake()->name(),
+                    'applied_discount' => null,
 
                 ],
 
@@ -161,7 +162,7 @@ class DraftOrderControllerTest extends TestCase
     public function testUpdateDraftOrderWithEmptyLineItems()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
-        $customerId = '7031024844957';
+        $customerId = fake()->randomNumber(9);
 
         Http::fake([
             '*/graphql.json' => Http::response(['data' => [
@@ -198,12 +199,12 @@ class DraftOrderControllerTest extends TestCase
     public function testUpdateDraftOrderWithCreateEndpoint()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
-        $customerId = '7031024844957';
+        $customerId = fake()->randomNumber(9);
 
         Http::fake([
             '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
             '*/draft_orders/*.json' => Http::response(['draft_order' => [
-                'id' => 945730748573,
+                'id' => 947207045277,
                 'email' => 'usama.asghar7868@gmail.com',
                 'taxes_included' => false,
                 'currency' => 'EUR',
@@ -211,27 +212,36 @@ class DraftOrderControllerTest extends TestCase
                 'status' => 'open',
                 'line_items' => [
                     [
-                        'id' => 57472423919773,
-                        'variant_id' => 44291365208221,
+                        'id' => fake()->randomNumber(9),
+                        'variant_id' => fake()->randomNumber(9),
                         'title' => 'Brown Throw Pillows',
                         'variant_title' => null,
                         'quantity' => 4,
                         'price' => '20.54',
+                        'applied_discount' => [
+                            'description' => '',
+                            'value' => '25',
+                            'amount' => '7.50',
+                            'value_type' => 'percentage',
+                            'title' => 'Buy 2 Get 1 Free',
+                        ],
                     ],
                     [
-                        'id' => 57472423919773,
+                        'id' => fake()->randomNumber(9),
                         'variant_id' => 44291365208221,
                         'title' => 'Brown Throw Pillows',
                         'variant_title' => null,
                         'quantity' => 4,
                         'price' => '20.54',
+                        'applied_discount' => null,
                     ],
                 ],
             ],
             ]),
             '*/graphql.json' => Http::response(['data' => [
                 'draftOrderUpdate' => ['draftOrder' => ['id' => $draftOrderId]],
-            ]]),
+            ]]
+            ),
         ]);
 
         $setting = Setting::factory()->create();
@@ -257,7 +267,7 @@ class DraftOrderControllerTest extends TestCase
 
                 ],
                 [
-                    'variantId' => 44291365208221,
+                    'variantId' => fake()->randomNumber(9),
                     'qty' => fake()->numberBetween(1, 5),
                     'name' => fake()->name(),
 

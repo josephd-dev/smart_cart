@@ -196,9 +196,25 @@ class DraftOrderController extends Controller
         } else {
             $updateDraftOrder = app(UpdateDraftOrder::class);
             $generateMessageForUpdateOrder = app(GenerateMessageForUpdateOrder::class);
+
+            $lineItems = $request->lineItems;
+            foreach ($lineItems as $index => $lineItem) {
+                if ($lineItem['applied_discount'] != null) {
+
+                    $appliedDiscount = [
+                        'description' => '',
+                        'value' => (float) $lineItem['applied_discount']['value'],
+                        'amount' => $lineItem['applied_discount']['amount'],
+                        'valueType' => strtoupper($lineItem['applied_discount']['value_type']),
+                        'title' => $lineItem['applied_discount']['title'],
+                    ];
+                    $lineItems[$index]['applied_discount'] = $appliedDiscount;
+                }
+
+            }
             $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
 
-            $updateDraftOrder->execute($request->lineItems, $customer, $customerDraftOrder);
+            $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
 
             ActivityLog::create([
                 'performer' => 'customer',
@@ -219,9 +235,23 @@ class DraftOrderController extends Controller
     {
         $draftOrder = $shopify->getDraftOrder($orderId);
         foreach ($draftOrder['line_items'] as $lineItem) {
+            $appliedDiscount = null;
+            if ($lineItem['applied_discount'] != null) {
+
+                $appliedDiscount = [
+                    'description' => '',
+                    'value' => (float) $lineItem['applied_discount']['value'],
+                    'amount' => $lineItem['applied_discount']['amount'],
+                    'valueType' => strtoupper($lineItem['applied_discount']['value_type']),
+                    'title' => $lineItem['applied_discount']['title'],
+                ];
+            }
+
             $lineItems[] = [
                 'variantId' => $lineItem['variant_id'],
                 'qty' => $lineItem['quantity'],
+                'appliedDiscount' => $appliedDiscount,
+                'price' => $lineItem['price'],
             ];
         }
 
@@ -231,14 +261,27 @@ class DraftOrderController extends Controller
             $qty = $item['qty'];
 
             if (isset($mergedLineItems[$variantId])) {
-                $mergedLineItems[$variantId] += $qty;
+                $mergedLineItems[$variantId]['qty'] += $qty;
+
+                if ($item['appliedDiscount'] != null) {
+                    $discountData = $item['appliedDiscount'];
+                    if ($discountData['valueType'] == 'PERCENTAGE') {
+                        $discountData['amount'] = (($item['price'] * $discountData['value']) / 100) * $mergedLineItems[$variantId]['qty'];
+                    } else {
+                        $discountData['amount'] = $discountData['value'] * $mergedLineItems[$variantId]['qty'];
+                    }
+
+                    $mergedLineItems[$variantId]['appliedDiscount'] = $discountData;
+                }
             } else {
-                $mergedLineItems[$variantId] = $qty;
+                $mergedLineItems[$variantId]['qty'] = $qty;
+                $mergedLineItems[$variantId]['appliedDiscount'] = $item['appliedDiscount'] ?? null;
+
             }
         }
 
-        return array_map(function ($variantId, $qty) {
-            return ['variantId' => $variantId, 'qty' => $qty];
+        return array_map(function ($variantId, $mergedLineItems) {
+            return ['variantId' => $variantId, 'qty' => $mergedLineItems['qty'], 'applied_discount' => $mergedLineItems['appliedDiscount']];
         }, array_keys($mergedLineItems), $mergedLineItems);
     }
 }

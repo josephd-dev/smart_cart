@@ -15,9 +15,11 @@ class UpdateDraftOrder
         $lineItems = [];
 
         foreach ($lineItemsData as $lineItem) {
+
             $lineItems[] = [
                 'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variantId'],
                 'quantity' => $lineItem['qty'],
+                'appliedDiscount' => $lineItem['applied_discount'],
             ];
         }
 

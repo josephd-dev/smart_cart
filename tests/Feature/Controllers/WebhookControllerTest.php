@@ -82,7 +82,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderCannotCreateDublicateOrderFromWebhook(): void
+    public function testOrderCannotCreateDuplicateOrderFromWebhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
