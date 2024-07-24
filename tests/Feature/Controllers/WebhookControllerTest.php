@@ -82,6 +82,116 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
+    public function testOrderCannotCreateDublicateOrderFromWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => fake()->randomNumber(9),
+            'admin_graphql_api_id' => $draftOrderId,
+            'status' => 'open',
+            'tags' => 'smart_cart',
+            'line_items' => [
+                [
+                    'product_id' => fake()->randomNumber(9),
+                    'variant_id' => fake()->randomNumber(9),
+                    'title' => fake()->name,
+                    'quantity' => fake()->randomNumber(3),
+                ],
+            ],
+            'customer' => ['id' => fake()->randomNumber(9)],
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_CREATE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $draftOrderCount = DraftOrder::where('order_id', $draftOrderId)->count();
+        $this->assertEquals(1, $draftOrderCount);
+    }
+
+    public function testOrderCreateByAdmin(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+
+        $payload = [
+            'id' => fake()->randomNumber(9),
+            'admin_graphql_api_id' => $draftOrderId,
+            'status' => 'open',
+            'tags' => 'smart_cart',
+            'line_items' => [
+                [
+                    'product_id' => fake()->randomNumber(9),
+                    'variant_id' => fake()->randomNumber(9),
+                    'title' => fake()->name,
+                    'quantity' => fake()->randomNumber(3),
+                ],
+            ],
+            'customer' => ['id' => fake()->randomNumber(9),
+                'first_name' => fake()->name(),
+                'last_name' => fake()->name(),
+                'tags' => 'lvl4'],
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_CREATE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseHas('draft_orders', [
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
+    public function testOrderNotCreateWithoutSmartCartTagByAdmin(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+
+        $payload = [
+            'id' => fake()->randomNumber(9),
+            'admin_graphql_api_id' => $draftOrderId,
+            'status' => 'open',
+            'line_items' => [
+                [
+                    'product_id' => fake()->randomNumber(9),
+                    'variant_id' => fake()->randomNumber(9),
+                    'title' => fake()->name,
+                    'quantity' => fake()->randomNumber(3),
+                ],
+            ],
+            'customer' => ['id' => fake()->randomNumber(9),
+                'first_name' => fake()->name(),
+                'last_name' => fake()->name(),
+                'tags' => 'lvl4'],
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_CREATE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseMissing('draft_orders', [
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
     public function testOrderUpdatedByCustomerWebhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
