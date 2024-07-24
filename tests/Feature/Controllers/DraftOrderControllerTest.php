@@ -203,8 +203,10 @@ class DraftOrderControllerTest extends TestCase
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = fake()->randomNumber(9);
+        $productId = fake()->randomNumber(9);
 
         Http::fake([
+            '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
             '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15), 'product_id' => fake()->randomNumber(9)]]),
             '*/graphql.json' => Http::response(['data' => [
                 'draftOrderDelete' => ['deletedId' => $draftOrderId],

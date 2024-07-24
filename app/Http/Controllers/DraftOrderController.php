@@ -153,13 +153,30 @@ class DraftOrderController extends Controller
 
     }
 
-    private function checkStockAvailabilitiesOfVariants(array $lineItems, Client $client)
+    private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify)
     {
-        foreach ($lineItems as $lineItem) {
-            $shopifyVariant = $client->getProductVariant($lineItem['variantId']);
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
+            ->where('status', 'draft')
+            ->first();
+        $draftOrder = null;
+        if ($customerDraftOrder) {
+            $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
+        }
 
-            if ($shopifyVariant['inventory_quantity'] < $lineItem['qty']) {
-                $product = $client->getProduct($shopifyVariant['product_id']);
+        foreach ($lineItems as $lineItem) {
+            $shopifyVariant = $shopify->getProductVariant($lineItem['variantId']);
+
+            $differenceQty = $lineItem['qty'];
+            if ($draftOrder != null) {
+                foreach ($draftOrder['line_items'] as $orderLineItem) {
+                    if ($orderLineItem['variant_id'] == $lineItem['variantId']) {
+                        $differenceQty = $lineItem['qty'] - $orderLineItem['quantity'];
+                    }
+                }
+            }
+
+            if ($shopifyVariant['inventory_quantity'] <= $differenceQty) {
+                $product = $shopify->getProduct($shopifyVariant['product_id']);
 
                 return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
             }
