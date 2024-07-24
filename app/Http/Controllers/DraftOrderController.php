@@ -93,6 +93,14 @@ class DraftOrderController extends Controller
             'lineItems.*.qty' => ['required', 'numeric'],
         ]);
 
+        $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $shopify);
+        if (! $result['status']) {
+            return response()->json([
+                'error' => true,
+                'message' => $result['message'],
+            ]);
+        }
+
         $customer = $getCustomerInfo->execute($request->customerId);
 
         if ($customer['lvlFound'] == null) {
@@ -145,6 +153,21 @@ class DraftOrderController extends Controller
 
     }
 
+    private function checkStockAvailabilitiesOfVariants(array $lineItems, Client $client)
+    {
+        foreach ($lineItems as $lineItem) {
+            $shopifyVariant = $client->getProductVariant($lineItem['variantId']);
+
+            if ($shopifyVariant['inventory_quantity'] < $lineItem['qty']) {
+                $product = $client->getProduct($shopifyVariant['product_id']);
+
+                return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
+            }
+        }
+
+        return ['status' => true];
+    }
+
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
         $message = 'Customer  '.$customerName.' has reserved '.count($lineItems).' products.';
@@ -152,7 +175,7 @@ class DraftOrderController extends Controller
         return $message;
     }
 
-    public function update(Request $request, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound, GetCustomerInfo $getCustomerInfo)
+    public function update(Request $request, Client $shopify, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound, GetCustomerInfo $getCustomerInfo)
     {
         $request->validate([
             'customerId' => ['required'],
@@ -162,6 +185,14 @@ class DraftOrderController extends Controller
             'lineItems.*.name' => ['required', 'string'],
 
         ]);
+
+        $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $shopify);
+        if (! $result['status']) {
+            return response()->json([
+                'error' => true,
+                'message' => $result['message'],
+            ]);
+        }
 
         if (empty($request->lineItems)) {
             $deleteOrderIfNoLineItemFound->execute($request->customerId);

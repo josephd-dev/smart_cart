@@ -33,6 +33,16 @@ class Client
         return $this->http->get("/customers/{$customerId}.json")->json('customer');
     }
 
+    public function getProduct(string $productId): array
+    {
+        return $this->http->get("/products/{$productId}.json")->json('product');
+    }
+
+    public function getProductVariant(string $variantId): array
+    {
+        return $this->http->get("/variants/{$variantId}.json")->json('variant');
+    }
+
     public function getMultipleProduct(string $productIds): array
     {
         return $this->http->get("/products.json?ids={$productIds}")->json('products');

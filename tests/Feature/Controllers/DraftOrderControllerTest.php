@@ -62,6 +62,7 @@ class DraftOrderControllerTest extends TestCase
 
         Http::fake([
             '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15)]]),
             '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
             '*graphql.json' => Http::sequence()
                 ->push(['data' => ['draftOrderCreate' => ['draftOrder' => ['id' => $draftOrderId]]]], 200),
@@ -101,6 +102,44 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
+    public function testReturnErrorIfUseGreaterQtyFromAvailibilty()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
+        $customerId = fake()->randomNumber(9);
+        $productId = fake()->randomNumber(9);
+
+        Http::fake([
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15), 'product_id' => fake()->randomNumber(9)]]),
+            '*/products/*.json' => Http::response(['product' => ['id' => fake()->randomNumber(9), 'title' => fake()->name]]),
+            '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
+            '*graphql.json' => Http::sequence()
+                ->push(['data' => ['draftOrderCreate' => ['draftOrder' => ['id' => $draftOrderId]]]], 200),
+        ]);
+
+        Setting::factory()->create();
+        $payload = [
+            'customerId' => $customerId,
+            'lineItems' => [
+                [
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(20, 25),
+                    'name' => fake()->name(),
+                ],
+                [
+                    'variantId' => fake()->randomNumber(9),
+                    'qty' => fake()->numberBetween(1, 5),
+                    'name' => fake()->name(),
+
+                ],
+            ],
+        ];
+
+        $response = $this->post('api/create-draft-order', $payload);
+
+        $this->assertTrue($response->json('error'));
+    }
+
     public function testUpdateDraftOrderOnly()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
@@ -109,6 +148,7 @@ class DraftOrderControllerTest extends TestCase
 
         Http::fake([
             '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15), 'product_id' => fake()->randomNumber(9)]]),
             '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
             '*/graphql.json' => Http::response(['data' => [
                 'draftOrderUpdate' => ['draftOrder' => ['id' => $draftOrderId]],
@@ -165,6 +205,7 @@ class DraftOrderControllerTest extends TestCase
         $customerId = fake()->randomNumber(9);
 
         Http::fake([
+            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15), 'product_id' => fake()->randomNumber(9)]]),
             '*/graphql.json' => Http::response(['data' => [
                 'draftOrderDelete' => ['deletedId' => $draftOrderId],
             ]]),
@@ -203,6 +244,7 @@ class DraftOrderControllerTest extends TestCase
 
         Http::fake([
             '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15), 'product_id' => fake()->randomNumber(9)]]),
             '*/draft_orders/*.json' => Http::response(['draft_order' => [
                 'id' => 947207045277,
                 'email' => 'usama.asghar7868@gmail.com',
