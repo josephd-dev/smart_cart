@@ -244,9 +244,11 @@ class DraftOrderControllerTest extends TestCase
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = fake()->randomNumber(9);
 
+        $variantId = fake()->randomNumber(9);
         Http::fake([
             '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
-            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15), 'product_id' => fake()->randomNumber(9)]]),
+            '*/variants/*.json' => Http::response(['variant' => ['id' => $variantId, 'inventory_quantity' => 20, 'product_id' => fake()->randomNumber(9)]]),
+            '*/products/*.json' => Http::response(['product' => ['id' => fake()->randomNumber(9), 'title' => fake()->name]]),
             '*/draft_orders/*.json' => Http::response(['draft_order' => [
                 'id' => 947207045277,
                 'email' => 'usama.asghar7868@gmail.com',
@@ -257,10 +259,10 @@ class DraftOrderControllerTest extends TestCase
                 'line_items' => [
                     [
                         'id' => fake()->randomNumber(9),
-                        'variant_id' => fake()->randomNumber(9),
+                        'variant_id' => $variantId,
                         'title' => 'Brown Throw Pillows',
                         'variant_title' => null,
-                        'quantity' => 4,
+                        'quantity' => 12,
                         'price' => '20.54',
                         'applied_discount' => [
                             'description' => '',
@@ -299,8 +301,8 @@ class DraftOrderControllerTest extends TestCase
             'customerId' => $customerId,
             'lineItems' => [
                 [
-                    'variantId' => fake()->randomNumber(9),
-                    'qty' => fake()->numberBetween(1, 5),
+                    'variantId' => $variantId,
+                    'qty' => 10,
                     'name' => fake()->name(),
 
                 ],
