@@ -51,7 +51,7 @@ class Client
     public function getDraftOrder(string $orderGid): array
     {
         $orderId = substr($orderGid, strrpos($orderGid, '/') + 1);
-
+        info("orderId:". $orderId);
         return $this->http->get("/draft_orders/{$orderId}.json")->json('draft_order');
     }
 
