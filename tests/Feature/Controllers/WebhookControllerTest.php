@@ -50,6 +50,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'completed',
+            'tags' => 'smart_cart',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
@@ -165,6 +166,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'open',
+            'tags' => '',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
@@ -207,6 +209,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'open',
+            'tags' => '',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
@@ -256,6 +259,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'open',
+            'tags' => 'smart_cart',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
@@ -280,6 +284,46 @@ class WebhookControllerTest extends TestCase
             'verb' => 'update',
             'customer_id' => $payload['customer']['id'],
             'order_id' => $payload['admin_graphql_api_id'],
+        ]);
+    }
+
+    public function testOrderCannotUpdatedAsSmartCartTagNotWebhook(): void
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
+        $customerId = '7031024844957';
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'id' => fake()->randomNumber(9),
+            'admin_graphql_api_id' => $draftOrderId,
+            'status' => 'open',
+            'tags' => '',
+            'line_items' => [
+                [
+                    'product_id' => fake()->randomNumber(9),
+                    'variant_id' => fake()->randomNumber(9),
+                    'title' => fake()->name,
+                    'quantity' => fake()->randomNumber(3),
+                ],
+            ],
+            'customer' => ['id' => fake()->randomNumber(9)],
+        ];
+
+        $headers = [
+            'X-Shopify-Topic' => 'DRAFT_ORDERS_UPDATE',
+            'X-Shopify-Shop-Domain' => fake()->domainName(),
+            'X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', \json_encode($payload), \config('services.shopify.secret'), true)),
+        ];
+
+        $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
+
+        $this->assertDatabaseMissing('draft_orders', [
+            'order_id' => $draftOrderId,
         ]);
     }
 

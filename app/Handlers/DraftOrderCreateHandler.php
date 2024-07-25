@@ -2,6 +2,7 @@
 
 namespace App\Handlers;
 
+use App\Actions\CheckSmartCartTagFound;
 use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 
@@ -18,18 +19,8 @@ class DraftOrderCreateHandler
             return;
         }
 
-        $tags = array_map('trim', explode(',', $order['tags']));
-        info($tags);
-        $smartTagFound = false;
-
-        foreach ($tags as $tag) {
-            if ($tag == 'smart_cart') {
-                $smartTagFound = true;
-                break;
-            }
-        }
-
-        if (! $smartTagFound) {
+        $checkSmartCartTagFound = app(CheckSmartCartTagFound::class);
+        if (! $checkSmartCartTagFound->execute($order['tags'])) {
             return;
         }
 

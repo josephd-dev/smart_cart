@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Actions;
+
+class CheckSmartCartTagFound
+{
+    public function __construct() {}
+
+    public function execute(string $tagsString): bool
+    {
+
+        $tags = array_map('trim', explode(',', $tagsString));
+        info($tags);
+        $smartTagFound = false;
+
+        foreach ($tags as $tag) {
+            if ($tag == 'smart_cart') {
+                $smartTagFound = true;
+                break;
+            }
+        }
+
+        return $smartTagFound;
+    }
+}
