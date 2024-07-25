@@ -87,7 +87,7 @@ class DraftOrderUpdateHandler
                     }
 
                     $customer['lvlFound'] = $lvlFound;
-
+                    info("Not creating DraftOrder because no level tag found on customer " . $order['customer']['id']);
                     $draftOrder = DraftOrder::create([
                         'order_id' => $order['admin_graphql_api_id'],
                         'customer_shopify_id' => $order['customer']['id'],
