@@ -3,6 +3,7 @@
 namespace App\Handlers;
 
 use App\Actions\CheckSmartCartTagFound;
+use App\Actions\UpdateDraftOrderReserveTime;
 use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 use Carbon\Carbon;
@@ -68,6 +69,39 @@ class DraftOrderUpdateHandler
                     'customer_id' => $order['customer']['id'],
                     'order_id' => $order['admin_graphql_api_id'],
                 ]);
+
+                $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])
+                    ->exists();
+
+                if (! $orderExists) {
+                    $tags = array_map('trim', explode(',', $order['customer']['tags']));
+
+                    $lvlFound = null;
+                    $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
+
+                    foreach ($tags as $tag) {
+                        if (in_array($tag, $levels)) {
+                            $lvlFound = $tag;
+                            break;
+                        }
+                    }
+
+                    $customer['lvlFound'] = $lvlFound;
+
+                    $draftOrder = DraftOrder::create([
+                        'order_id' => $order['admin_graphql_api_id'],
+                        'customer_shopify_id' => $order['customer']['id'],
+                        'status' => 'draft',
+                        'tag' => $lvlFound,
+                    ]);
+
+                    $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
+                    $updateDraftOrderReserveTime->execute($draftOrder);
+
+                    info('Draft order create by update');
+                    info($draftOrder);
+                }
+
             }
         }
     }

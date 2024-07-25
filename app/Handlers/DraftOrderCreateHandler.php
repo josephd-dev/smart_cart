@@ -3,6 +3,7 @@
 namespace App\Handlers;
 
 use App\Actions\CheckSmartCartTagFound;
+use App\Actions\UpdateDraftOrderReserveTime;
 use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 
@@ -10,8 +11,6 @@ class DraftOrderCreateHandler
 {
     public function handle(string $shopName, array $order): void
     {
-        info($order);
-
         $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])
             ->exists();
 
@@ -39,12 +38,15 @@ class DraftOrderCreateHandler
         $customer['lvlFound'] = $lvlFound;
 
         if ($customer['lvlFound'] != null) {
-            DraftOrder::create([
+            $draftOrder = DraftOrder::create([
                 'order_id' => $order['admin_graphql_api_id'],
                 'customer_shopify_id' => $order['customer']['id'],
                 'status' => 'draft',
                 'tag' => $lvlFound,
             ]);
+
+            $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
+            $updateDraftOrderReserveTime->execute($draftOrder);
 
             $message = 'Admin has create order # '.$order['admin_graphql_api_id'].' for customer  '.$order['customer']['first_name'].' '.$order['customer']['last_name'].'. Reserved '.count($order['line_items']).' products';
 
@@ -55,8 +57,17 @@ class DraftOrderCreateHandler
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
-
             info($activity);
+
+            return;
         }
+
+        $activity = ActivityLog::create([
+            'performer' => 'admin',
+            'verb' => 'not create',
+            'message' => 'Order '.$order['admin_graphql_api_id'].' not create in app customer lvl not found',
+            'customer_id' => $order['customer']['id'],
+            'order_id' => $order['admin_graphql_api_id'],
+        ]);
     }
 }
