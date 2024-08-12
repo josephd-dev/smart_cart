@@ -36,7 +36,9 @@ class DraftOrderUpdateHandler
         }
 
         $draftOrder = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->first();
-
+        if(!isset($order['customer']) || !isset($order['customer']['id'])){
+            info("No customer found on DraftOrder " . $order['admin_graphql_api_id']);
+        }
         if ($order['status'] == 'completed') {
             DraftOrder::where('order_id', $order['admin_graphql_api_id'])
                 ->update([
