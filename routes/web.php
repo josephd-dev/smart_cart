@@ -4,12 +4,13 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\WebhookController;
 use App\Models\ActivityLog;
-
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::view('/facebook-login', 'facebookLogin');
 
 Route::group(['middleware' => ['auth:sanctum']], function () {
 
