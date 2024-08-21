@@ -21,7 +21,7 @@ class DraftOrderController extends Controller
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
             ->first();
-
+        info("Checking draft order of ". $customerId);
         if (! $customerDraftOrder) {
             return response()->json([
                 'error' => false,
@@ -29,6 +29,7 @@ class DraftOrderController extends Controller
             ]);
         }
 
+        info("Customer draft order ID ". $customerDraftOrder->order_id);
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = $this->getProductImagesAndSubTotals($draftOrder['line_items'], $shopify);
 
