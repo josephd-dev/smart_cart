@@ -11,4 +11,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote')->hourly();
 
 // Schedule::command(DeleteExpiredDraftOrdersCommand::class)->everySecond();
-Schedule::command(OrderExpireNotificationCommand::class)->everyFiveSeconds();
+Schedule::command(OrderExpireNotificationCommand::class)->everyMinute();
