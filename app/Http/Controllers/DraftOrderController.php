@@ -23,10 +23,20 @@ class DraftOrderController extends Controller
             ->where('status', 'draft')
             ->first();
         info('Checking draft order of '.$customerId);
+
+        $customer = $getCustomerInfo->execute($customerId);
+
+        $customerLvl = $customer['lvlFound'];
+        $setting = Setting::first();
+        $levelHours = $setting->$customerLvl;
+
         if (! $customerDraftOrder) {
             return response()->json([
                 'error' => false,
                 'error_message' => 'Draft order not found.',
+                'data' => [
+                    'levelHours' => $levelHours
+                ]
             ]);
         }
 
@@ -35,12 +45,6 @@ class DraftOrderController extends Controller
         $lineItems = $this->getProductImagesAndSubTotals($draftOrder['line_items'], $shopify);
 
         $draftOrder['line_items'] = $lineItems;
-        $customer = $getCustomerInfo->execute($customerId);
-
-        $customerLvl = $customer['lvlFound'];
-
-        $setting = Setting::first();
-        $levelHours = $setting->$customerLvl;
         $orderCreatedAt = Carbon::parse($customerDraftOrder->created_at);
         $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
 
@@ -50,6 +54,7 @@ class DraftOrderController extends Controller
                 'draftOrder' => $draftOrder,
                 'created_at' => $orderCreatedAt->toDateTimeString(),
                 'expire_at' => $expiryTime->toDateTimeString(),
+                'levelHours' => $levelHours
             ],
         ]);
     }
