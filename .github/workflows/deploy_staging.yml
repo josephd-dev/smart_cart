@@ -51,7 +51,7 @@ jobs:
               run: |
                   install -m 600 -D /dev/null ~/.ssh/id_rsa
                   echo "${{ secrets.DEV_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-                  host='smartcart.robustapps.net'
+                  host='smartcart-staging.robustapps.net'
                   hosts="$(dig +short "$host" | grep -v '\.$' | sed -z 's|\n|,|g')$host"
                   ssh-keyscan -H "$hosts" > ~/.ssh/known_hosts
 
@@ -62,4 +62,4 @@ jobs:
               run: mkdir build && cp -R assets/ manifest.json build
 
             - name: Copying JS build to server
-              run: scp -r build/ dev@smartcart.robustapps.net:/var/www/smartcart/current/public/
+              run: scp -r build/ dev@smartcart-staging.robustapps.net:/var/www/smartcart/current/public/
