@@ -19,6 +19,7 @@ class DraftOrderController extends Controller
 {
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
+        info('enter here');
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
             ->first();
@@ -30,6 +31,7 @@ class DraftOrderController extends Controller
         $setting = Setting::first();
         $levelHours = $setting->$customerLvl;
 
+        info('level hours'.$levelHours);
         if (! $customerDraftOrder) {
             return response()->json([
                 'error' => false,
