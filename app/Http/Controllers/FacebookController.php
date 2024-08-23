@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CustomerFacebookDetails;
 use Illuminate\Http\Request;
 
-class FacebookAuthorizationController extends Controller
+class FacebookController extends Controller
 {
     public function createOrUpdateFacebookDetails(Request $request)
     {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Controllers;
 
+use App\Models\CustomerFacebookDetails;
 use App\Models\DraftOrder;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,6 +99,91 @@ class DraftOrderControllerTest extends TestCase
             'performer' => 'customer',
             'verb' => 'add',
             'customer_id' => $payload['customerId'],
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
+    public function testReservedProductFromFacebook()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
+        $customerId = fake()->randomNumber(9);
+        $productId = fake()->randomNumber(9);
+
+        Http::fake([
+            '*/products/*.json' => Http::response(['product' => ['id' => $productId, 'variants' => [['id' => fake()->randomNumber(9), 'title' => 'default variant']]]]),
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15)]]),
+            '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
+            '*graphql.json' => Http::sequence()
+                ->push(['data' => ['draftOrderCreate' => ['draftOrder' => ['id' => $draftOrderId]]]], 200),
+        ]);
+
+        $customerFacebookDetails = CustomerFacebookDetails::factory([
+            'customer_shopify_id' => $customerId,
+            'customer_facebook_id' => fake()->randomNumber(9),
+        ])->create();
+        Setting::factory()->create();
+
+        $payload = [
+            'facebook_user_id' => $customerFacebookDetails->customer_facebook_id,
+            'product_shopify_id' => '7900782821533',
+        ];
+
+        $response = $this->post('api/reserved-products-from-facebook', $payload);
+
+        $this->assertDatabaseHas('draft_orders', [
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'add',
+            'customer_id' => $customerId,
+            'order_id' => $draftOrderId,
+        ]);
+    }
+
+    public function testReservedProductFromFacebookForAlreadyCreateDraftOrder()
+    {
+        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
+        $customerId = fake()->randomNumber(9);
+        $productId = fake()->randomNumber(9);
+
+        Http::fake([
+            '*/products/*.json' => Http::response(['product' => ['id' => $productId, 'variants' => [['id' => fake()->randomNumber(9), 'title' => 'default variant']]]]),
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+            '*/variants/*.json' => Http::response(['variant' => ['id' => fake()->randomNumber(9), 'inventory_quantity' => fake()->numberBetween(10, 15)]]),
+            '*/draft_orders/*.json' => Http::response(['draft_order' => Shopify::draftOrder($productId)]),
+            '*graphql.json' => Http::sequence()
+                ->push(['data' => ['draftOrderCreate' => ['draftOrder' => ['id' => $draftOrderId]]]], 200),
+        ]);
+
+        $customerFacebookDetails = CustomerFacebookDetails::factory([
+            'customer_shopify_id' => $customerId,
+            'customer_facebook_id' => fake()->randomNumber(9),
+        ])->create();
+        Setting::factory()->create();
+
+        DraftOrder::factory([
+            'order_id' => $draftOrderId,
+            'customer_shopify_id' => $customerId,
+            'status' => 'draft',
+        ])->create();
+
+        $payload = [
+            'facebook_user_id' => $customerFacebookDetails->customer_facebook_id,
+            'product_shopify_id' => '7900782821533',
+        ];
+
+        $response = $this->post('api/reserved-products-from-facebook', $payload);
+
+        $this->assertFalse($response->json('error'));
+        $this->assertDatabaseHas('activity_logs', [
+            'performer' => 'customer',
+            'verb' => 'update',
+            'customer_id' => $customerId,
             'order_id' => $draftOrderId,
         ]);
     }

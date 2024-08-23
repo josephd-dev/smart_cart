@@ -120,7 +120,11 @@ class Shopify extends TestFaker
                     'quantity' => 4,
                     'price' => '20.54',
                     'applied_discount' => [
-                        'amount' => 5,
+                        'description' => '',
+                        'value' => 25,
+                        'amount' => 7.50,
+                        'value_type' => 'percentage',
+                        'title' => 'Buy 2 Get 1 Free',
                     ],
                 ],
                 [
@@ -131,6 +135,7 @@ class Shopify extends TestFaker
                     'variant_title' => null,
                     'quantity' => 4,
                     'price' => '20.54',
+                    'applied_discount' => null,
                 ],
             ],
             'customer' => [

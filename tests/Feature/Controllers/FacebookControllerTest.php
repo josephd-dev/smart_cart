@@ -6,7 +6,7 @@ use App\Models\CustomerFacebookDetails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class FacebookAuthorizationControllerTest extends TestCase
+class FacebookControllerTest extends TestCase
 {
     use RefreshDatabase;
 
