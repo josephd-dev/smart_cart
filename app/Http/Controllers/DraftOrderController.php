@@ -35,8 +35,8 @@ class DraftOrderController extends Controller
                 'error' => false,
                 'error_message' => 'Draft order not found.',
                 'data' => [
-                    'levelHours' => $levelHours
-                ]
+                    'levelHours' => $levelHours,
+                ],
             ]);
         }
 
@@ -54,7 +54,7 @@ class DraftOrderController extends Controller
                 'draftOrder' => $draftOrder,
                 'created_at' => $orderCreatedAt->toDateTimeString(),
                 'expire_at' => $expiryTime->toDateTimeString(),
-                'levelHours' => $levelHours
+                'levelHours' => $levelHours,
             ],
         ]);
     }

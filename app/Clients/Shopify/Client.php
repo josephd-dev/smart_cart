@@ -33,6 +33,11 @@ class Client
         return $this->http->get("/customers/{$customerId}.json")->json('customer');
     }
 
+    public function updateCustomer(string $customerId, array $payload): array
+    {
+        return $this->http->put("/customers/{$customerId}.json", $payload)->json('customer');
+    }
+
     public function getProduct(string $productId): array
     {
         return $this->http->get("/products/{$productId}.json")->json('product');
@@ -51,7 +56,8 @@ class Client
     public function getDraftOrder(string $orderGid): array
     {
         $orderId = substr($orderGid, strrpos($orderGid, '/') + 1);
-        info("orderId:". $orderId);
+        info('orderId:'.$orderId);
+
         return $this->http->get("/draft_orders/{$orderId}.json")->json('draft_order');
     }
 

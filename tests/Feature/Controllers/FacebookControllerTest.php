@@ -4,6 +4,7 @@ namespace Tests\Feature\Controllers;
 
 use App\Models\CustomerFacebookDetails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class FacebookControllerTest extends TestCase
@@ -12,12 +13,17 @@ class FacebookControllerTest extends TestCase
 
     public function testSaveCustomerFacebookDetails(): void
     {
+        $customerId = fake()->randomNumber(9);
+        Http::fake([
+            '*/customers/*.json' => Http::response(['customer' => ['id' => $customerId, 'first_name' => fake()->name, 'last_name' => fake()->name, 'tags' => 'lvl4, tag1, tear1']]),
+        ]);
+
         $payload = [
-            'customer_shopify_id' => fake()->randomNumber(9),
+            'customer_shopify_id' => $customerId,
             'customer_facebook_id' => fake()->randomNumber(9),
         ];
 
-        $response = $this->post('api/facebook-authorization', $payload);
+        $this->post('api/facebook-authorization', $payload);
 
         $this->assertDatabaseHas('customer_facebook_details', [
             'customer_shopify_id' => $payload['customer_shopify_id'],
