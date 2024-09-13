@@ -1,5 +1,8 @@
 name: Production Deployment
-on: [workflow_dispatch]
+on:
+    push:
+        branches:
+            - main
 jobs:
     build:
         runs-on: ubuntu-latest
@@ -44,19 +47,19 @@ jobs:
                   args: --ignore-platform-reqs
                   command: require laravel/envoy --dev
 
-            - name: Adding live server key
+            - name: Adding staging server key
               run: |
                   install -m 600 -D /dev/null ~/.ssh/id_rsa
                   echo "${{ secrets.DEV_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-                  host='137.184.246.131'
+                  host='smartcart-staging.robustapps.net'
                   hosts="$(dig +short "$host" | grep -v '\.$' | sed -z 's|\n|,|g')$host"
                   ssh-keyscan -H "$hosts" > ~/.ssh/known_hosts
 
-            - name: Deploying to production server
-              run: ./vendor/bin/envoy run deploy --env=production
+            - name: Deploying to staging server
+              run: ./vendor/bin/envoy run deploy --env=staging
 
             - name: Creating js build folder
               run: mkdir build && cp -R assets/ manifest.json build
 
             - name: Copying JS build to server
-              run: scp -r build/ dev@137.184.246.131:/var/www/smartcart/current/public/
+              run: scp -r build/ dev@smartcart-staging.robustapps.net:/var/www/smartcart/current/public/
