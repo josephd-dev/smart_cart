@@ -62,4 +62,4 @@ jobs:
               run: mkdir build && cp -R assets/ manifest.json build
 
             - name: Copying JS build to server
-              run: scp -r build/ dev@smartcart-staging.robustapps.net:/var/www/smartcart/current/public/
+              run: scp -r build/ dev@137.184.246.131:/var/www/smartcart/current/public/
