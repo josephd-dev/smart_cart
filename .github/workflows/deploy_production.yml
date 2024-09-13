@@ -1,8 +1,8 @@
-name: Staging Deployment
+name: Production Deployment
 on:
     push:
         branches:
-            - staging
+            - main
 jobs:
     build:
         runs-on: ubuntu-latest

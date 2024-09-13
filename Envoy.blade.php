@@ -1,14 +1,14 @@
-@servers(['staging' => 'dev@smartcart.robustapps.net']);
+@servers(['production' => 'dev@smartcart.robustapps.net']);
 
 @setup
-    $repository = "git@github.com-repo-1:RobustAgency/smart_cart.git";
+    $repository = "git@github.com-repo-0:RobustAgency/smart_cart.git";
     $releases_dir = '/var/www/smartcart/releases';
     $app_dir = '/var/www/smartcart';
     $release = date('Y_m_d_H_i');
     $new_release_dir = $releases_dir .'/'. $release;
 @endsetup
 
-@story('deploy', ['on' => 'staging'])
+@story('deploy', ['on' => 'production'])
     clone_repository
     run_composer
     update_symlinks
@@ -20,7 +20,7 @@
 @task('clone_repository')
     echo 'Cloning repository'
     [ -d {{ $releases_dir }} ] || mkdir {{ $releases_dir }}
-    git clone --depth 1 --branch development {{ $repository }} {{ $new_release_dir }}
+    git clone --depth 1 --branch main {{ $repository }} {{ $new_release_dir }}
     cd {{ $new_release_dir }}
     git reset --hard {{ $commit }}
 @endtask
