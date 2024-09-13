@@ -2,26 +2,33 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CustomerFacebookDetails;
+use App\Models\CustomerFacebookAccount;
 use Illuminate\Http\Request;
 
 class FacebookController extends Controller
 {
-    public function createOrUpdateFacebookDetails(Request $request)
+    public function show(CustomerFacebookAccount $customerFacebookAccount)
     {
-        $request->validate([
-            'customer_shopify_id' => ['required'],
-            'customer_facebook_id' => ['required'],
+        return response()->json([
+            'error' => false,
+            'data' => $customerFacebookAccount->only(['name', 'shopify_id', 'facebook_id']),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $facebookAccountAttrs = $request->validate([
+            'name' => ['string', 'required'],
+            'shopify_id' => ['int', 'required'],
+            'facebook_id' => ['int', 'required'],
         ]);
 
-        CustomerFacebookDetails::updateOrCreate(
-            ['customer_shopify_id' => $request->customer_shopify_id],
-            ['customer_facebook_id' => $request->customer_facebook_id]
-        );
+        $customerFacebookAccount = CustomerFacebookAccount::updateOrCreate(['shopify_id' => $facebookAccountAttrs['shopify_id']], $facebookAccountAttrs);
 
         return response()->json([
             'error' => false,
-            'message' => 'Facebook details saved successfully',
+            'data' => $customerFacebookAccount->only(['name', 'shopify_id', 'facebook_id']),
+            'message' => 'Facebook account details saved successfully',
         ]);
     }
 }

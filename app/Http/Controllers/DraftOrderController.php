@@ -9,7 +9,7 @@ use App\Actions\GetCustomerInfo;
 use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
 use App\Models\ActivityLog;
-use App\Models\CustomerFacebookDetails;
+use App\Models\CustomerFacebookAccount;
 use App\Models\DraftOrder;
 use App\Models\Setting;
 use Carbon\Carbon;
@@ -35,12 +35,11 @@ class DraftOrderController extends Controller
                 'error' => false,
                 'error_message' => 'Draft order not found.',
                 'data' => [
-                    'levelHours' => $levelHours
-                ]
+                    'levelHours' => $levelHours,
+                ],
             ]);
         }
 
-        info('Customer draft order ID '.$customerDraftOrder->order_id);
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = $this->getProductImagesAndSubTotals($draftOrder['line_items'], $shopify);
 
@@ -54,7 +53,7 @@ class DraftOrderController extends Controller
                 'draftOrder' => $draftOrder,
                 'created_at' => $orderCreatedAt->toDateTimeString(),
                 'expire_at' => $expiryTime->toDateTimeString(),
-                'levelHours' => $levelHours
+                'levelHours' => $levelHours,
             ],
         ]);
     }
@@ -111,19 +110,12 @@ class DraftOrderController extends Controller
     public function reservedProductFromFacebook(Request $request, Client $shopify)
     {
         $request->validate([
-            'facebook_user_id' => ['required', 'exists:customer_facebook_details,customer_facebook_id'],
-            'product_shopify_id' => ['required'],
+            'name' => ['required', 'string', 'exists:customer_facebook_accounts,name'],
+            'product_id' => ['required'],
         ]);
 
-        $customerFacebookDetails = CustomerFacebookDetails::where('customer_facebook_id', $request->facebook_user_id)->first();
-
-        $productDetails = $shopify->getProduct($request->product_shopify_id);
-        if (! $productDetails) {
-            return response()->json([
-                'error' => true,
-                'error_message' => 'Product not found.',
-            ]);
-        }
+        $customerFacebookAccount = CustomerFacebookAccount::where('name', $request->string('name'))->first();
+        $productDetails = $shopify->getProduct($request->product_id);
 
         $lineItem = [[
             'variantId' => $productDetails['variants'][0]['id'],
@@ -131,7 +123,7 @@ class DraftOrderController extends Controller
             'name' => $productDetails['variants'][0]['title'],
         ]];
 
-        $result = $this->createOrUpdateDraftOrder($lineItem, $customerFacebookDetails->customer_shopify_id, $shopify);
+        $result = $this->createOrUpdateDraftOrder($lineItem, (string) $customerFacebookAccount->shopify_id, $shopify);
 
         return response()->json([
             'error' => $result['error'],
@@ -150,7 +142,6 @@ class DraftOrderController extends Controller
                 'message' => $result['message'],
             ];
         }
-
         $getCustomerInfo = app(GetCustomerInfo::class);
         $customer = $getCustomerInfo->execute($customerId);
 

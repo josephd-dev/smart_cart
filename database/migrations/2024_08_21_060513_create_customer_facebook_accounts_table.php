@@ -11,10 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('customer_facebook_details', function (Blueprint $table) {
+        Schema::create('customer_facebook_accounts', function (Blueprint $table) {
             $table->id();
-            $table->string('customer_shopify_id');
-            $table->string('customer_facebook_id');
+            $table->string('name');
+            $table->unsignedBigInteger('shopify_id');
+            $table->unsignedBigInteger('facebook_id');
             $table->timestamps();
         });
     }
@@ -24,6 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('customer_facebook_details');
+        Schema::dropIfExists('customer_facebook_accounts');
     }
 };
