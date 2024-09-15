@@ -44,19 +44,19 @@ jobs:
                   args: --ignore-platform-reqs
                   command: require laravel/envoy --dev
 
-            - name: Adding staging server key
+            - name: Adding production server key
               run: |
                   install -m 600 -D /dev/null ~/.ssh/id_rsa
                   echo "${{ secrets.DEV_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-                  host='smartcart-staging.robustapps.net'
+                  host='smartcart.robustapps.net' 
                   hosts="$(dig +short "$host" | grep -v '\.$' | sed -z 's|\n|,|g')$host"
                   ssh-keyscan -H "$hosts" > ~/.ssh/known_hosts
 
-            - name: Deploying to staging server
-              run: ./vendor/bin/envoy run deploy --env=staging
+            - name: Deploying to production server
+              run: ./vendor/bin/envoy run deploy
 
             - name: Creating js build folder
               run: mkdir build && cp -R assets/ manifest.json build
 
             - name: Copying JS build to server
-              run: scp -r build/ dev@137.184.246.131:/var/www/smartcart/current/public/
+              run: scp -r build/ dev@smartcart.robustapps.net:/var/www/smartcart/current/public/
