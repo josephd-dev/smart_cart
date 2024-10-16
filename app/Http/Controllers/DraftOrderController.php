@@ -111,12 +111,26 @@ class DraftOrderController extends Controller
 
     public function reservedProductFromFacebook(Request $request, Client $shopify)
     {
+        info('product reserved request come');
+
         $request->validate([
-            'name' => ['required', 'string', 'exists:customer_facebook_accounts,name'],
+            'name' => ['required', 'string'],
             'product_id' => ['required'],
         ]);
 
         $customerFacebookAccount = CustomerFacebookAccount::where('name', $request->string('name'))->first();
+        if (! $customerFacebookAccount) {
+            $accountLink = 'https://www.google.com/';
+
+            return response()->json([
+                'error' => true,
+                'message' => 'Your Hotsy-Totsy account is not connected with your Facebook account. Please authorize by clicking here',
+                'data' => [
+                    'accountLink' => $accountLink,
+                ],
+            ]);
+        }
+
         $productDetails = $shopify->getProduct($request->product_id);
 
         $lineItem = [[
@@ -125,11 +139,32 @@ class DraftOrderController extends Controller
             'name' => $productDetails['variants'][0]['title'],
         ]];
 
+        $newDraftOrder = true;
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerFacebookAccount->shopify_id)
+            ->where('status', 'draft')
+            ->exists();
+        \logger()->info('draft order found ', ['status' => $customerDraftOrder]);
+        if ($customerDraftOrder) {
+            $newDraftOrder = false;
+        }
+
         $result = $this->createOrUpdateDraftOrder($lineItem, (string) $customerFacebookAccount->shopify_id, $shopify);
+
+        if (isset($result['lowStock'])) {
+            return response()->json([
+                'error' => $result['error'],
+                'message' => 'We could not reserve this product because it is out of stock',
+            ]);
+        }
+
+        $message = "The product {$productDetails['title']} has been reserved.";
+        if ($newDraftOrder) {
+            $message .= 'And your invoice has been started.';
+        }
 
         return response()->json([
             'error' => $result['error'],
-            'message' => $result['message'],
+            'message' => $message,
         ]);
 
     }
@@ -142,6 +177,7 @@ class DraftOrderController extends Controller
             return [
                 'error' => true,
                 'message' => $result['message'],
+                'lowStock' => true,
             ];
         }
         $getCustomerInfo = app(GetCustomerInfo::class);

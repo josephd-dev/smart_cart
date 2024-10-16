@@ -14,6 +14,7 @@ Route::get('/facebook-account/{customerFacebookAccount:shopify_id}', [FacebookCo
 Route::post('/facebook-account', [FacebookController::class, 'store']);
 
 Route::post('/reserve-product', [DraftOrderController::class, 'reservedProductFromFacebook']);
+Route::get('/check-user-facebook-authorize/{name}', [FacebookController::class, 'checkUserIsFacebookAuthorized']);
 
 Route::post('/webhooks', [WebhookController::class, 'processWebhook'])->name('webhook.callback');
 
