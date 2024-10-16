@@ -120,7 +120,7 @@ class DraftOrderController extends Controller
 
         $customerFacebookAccount = CustomerFacebookAccount::where('name', $request->string('name'))->first();
         if (! $customerFacebookAccount) {
-            $accountLink = 'https://www.google.com/';
+            $accountLink = 'https://www.hotsy-totsy.com/';
 
             return response()->json([
                 'error' => true,
