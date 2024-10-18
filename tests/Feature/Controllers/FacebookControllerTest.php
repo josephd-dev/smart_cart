@@ -25,9 +25,26 @@ class FacebookControllerTest extends TestCase
 
         $this->post('api/facebook-authorization', $payload);
 
-        $this->assertDatabaseHas('customer_facebook_details', [
+        $this->assertDatabaseHas('customer_facebook_accounts', [
             'customer_shopify_id' => $payload['customer_shopify_id'],
             'customer_facebook_id' => $payload['customer_facebook_id'],
+        ]);
+    }
+
+    public function testSaveCustomerFacebookDetailsWithNameOnly(): void
+    {
+        $customerId = fake()->randomNumber(9);
+
+        $payload = [
+            'shopify_id' => $customerId,
+            'name' => fake()->name(),
+        ];
+
+        $this->post('api/facebook-account-with-name', $payload);
+
+        $this->assertDatabaseHas('customer_facebook_accounts', [
+            'shopify_id' => $payload['shopify_id'],
+            'name' => $payload['name'],
         ]);
     }
 
