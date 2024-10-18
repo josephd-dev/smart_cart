@@ -32,6 +32,22 @@ class FacebookController extends Controller
         ]);
     }
 
+    public function authorizeWithNameAutomatically(Request $request)
+    {
+        $facebookAccountAttrs = $request->validate([
+            'name' => ['string', 'required'],
+            'shopify_id' => ['int', 'required'],
+        ]);
+
+        $customerFacebookAccount = CustomerFacebookAccount::updateOrCreate(['shopify_id' => $facebookAccountAttrs['shopify_id']], $facebookAccountAttrs);
+
+        return response()->json([
+            'error' => false,
+            'data' => $customerFacebookAccount->only(['name', 'shopify_id', 'facebook_id']),
+            'message' => 'Facebook account details saved successfully',
+        ]);
+    }
+
     public function checkUserIsFacebookAuthorized(string $name)
     {
         $exists = CustomerFacebookAccount::where('name', $name)->exists();
