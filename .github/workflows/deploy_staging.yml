@@ -50,7 +50,7 @@ jobs:
             - name: Adding staging server key
               run: |
                   install -m 600 -D /dev/null ~/.ssh/id_rsa
-                  echo "${{ secrets.DEV_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+                  echo "${{ secrets.DEV_STAGING_PRIVATE_KEY }}" > ~/.ssh/id_rsa
                   host='smartcart-staging.robustapps.net'
                   hosts="$(dig +short "$host" | grep -v '\.$' | sed -z 's|\n|,|g')$host"
                   ssh-keyscan -H "$hosts" > ~/.ssh/known_hosts
