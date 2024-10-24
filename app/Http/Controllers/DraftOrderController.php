@@ -156,7 +156,7 @@ class DraftOrderController extends Controller
             ]);
         }
 
-        $message = "The product {$productDetails['title']} has been reserved.";
+        $message = 'The product has been reserved.';
         if ($newDraftOrder) {
             $message .= 'And your invoice has been started.';
         }
