@@ -35,13 +35,13 @@ class WebhookController extends Controller
     public function registerWebhooks(Client $shopify)
     {
         $registeredWebhooks = $shopify->webhookSubscriptions();
-        dump($registeredWebhooks);
+
         foreach ($this->getWebhooks() as $webhook) {
-            // if (\array_search($webhook['name'], \array_column($registeredWebhooks, 'topic')) === false) {
-            $result = $shopify->createWebhookSubscription($webhook['name'], $webhook['callback']);
-            dump($result);
-            \info("{$webhook['name']} webhook registered");
-            // }
+            if (\array_search($webhook['name'], \array_column($registeredWebhooks, 'topic')) === false) {
+                $result = $shopify->createWebhookSubscription($webhook['name'], $webhook['callback']);
+                dump($result);
+                \info("{$webhook['name']} webhook registered");
+            }
         }
 
     }
