@@ -19,6 +19,7 @@ class DraftOrderController extends Controller
 {
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
+        info('enter');
         info('enter here');
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
@@ -83,7 +84,7 @@ class DraftOrderController extends Controller
 
             foreach ($productDetails as $product) {
                 if ($product['id'] == $lineItem['product_id']) {
-                    $lineItems[$index]['product_image'] = $product['image']['src'];
+                    $lineItems[$index]['product_image'] = $product['image']['src'] ?? '';
                 }
             }
         }
