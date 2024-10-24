@@ -19,7 +19,6 @@ class DraftOrderController extends Controller
 {
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
-        info('enter');
         info('enter here');
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
