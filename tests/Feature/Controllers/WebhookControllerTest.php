@@ -50,7 +50,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'completed',
-            'tags' => 'smart_cart',
+            'tags' => 'reserve_cart',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
@@ -98,7 +98,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'open',
-            'tags' => 'smart_cart',
+            'tags' => 'reserve_cart',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
@@ -130,7 +130,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'open',
-            'tags' => 'smart_cart',
+            'tags' => 'reserve_cart',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
@@ -259,7 +259,7 @@ class WebhookControllerTest extends TestCase
             'id' => fake()->randomNumber(9),
             'admin_graphql_api_id' => $draftOrderId,
             'status' => 'open',
-            'tags' => 'smart_cart',
+            'tags' => 'reserve_cart',
             'line_items' => [
                 [
                     'product_id' => fake()->randomNumber(9),
