@@ -12,8 +12,10 @@ Route::get('/get-draft-order/{customerId}', [DraftOrderController::class, 'index
 
 Route::get('/facebook-account/{customerFacebookAccount:shopify_id}', [FacebookController::class, 'show']);
 Route::post('/facebook-account', [FacebookController::class, 'store']);
+Route::post('/facebook-account-with-name', [FacebookController::class, 'authorizeWithNameAutomatically']);
 
 Route::post('/reserve-product', [DraftOrderController::class, 'reservedProductFromFacebook']);
+Route::get('/check-user-facebook-authorize/{name}', [FacebookController::class, 'checkUserIsFacebookAuthorized']);
 
 Route::post('/webhooks', [WebhookController::class, 'processWebhook'])->name('webhook.callback');
 

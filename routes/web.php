@@ -36,6 +36,7 @@ Route::middleware([
     Route::get('/dashboard', function () {
         $activityLogs = ActivityLog::latest()->paginate(10);
 
+        //
         return view('dashboard', compact('activityLogs'));
     })->name('dashboard');
 });
