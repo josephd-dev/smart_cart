@@ -5,9 +5,9 @@ namespace Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\CustomerFacebookAccount>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\FacebookCustomer>
  */
-class CustomerFacebookAccountFactory extends Factory
+class FacebookCustomerFactory extends Factory
 {
     /**
      * Define the model's default state.
