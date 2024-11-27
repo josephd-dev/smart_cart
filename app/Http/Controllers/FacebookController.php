@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CustomerFacebookAccount;
+use App\Clients\Shopify\Client;
+use App\Models\FacebookCustomer;
 use Illuminate\Http\Request;
 
 class FacebookController extends Controller
 {
-    public function show(CustomerFacebookAccount $customerFacebookAccount)
+    public function __construct(protected Client $shopify) {}
+
+    public function show(FacebookCustomer $facebookCustomer)
     {
         return response()->json([
             'error' => false,
-            'data' => $customerFacebookAccount->only(['name', 'shopify_id', 'facebook_id']),
+            'data' => $facebookCustomer->only(['name', 'shopify_id']),
         ]);
     }
 
@@ -20,14 +23,14 @@ class FacebookController extends Controller
         $facebookAccountAttrs = $request->validate([
             'name' => ['string', 'required'],
             'shopify_id' => ['int', 'required'],
-            'facebook_id' => ['int', 'required'],
         ]);
 
-        $customerFacebookAccount = CustomerFacebookAccount::updateOrCreate(['shopify_id' => $facebookAccountAttrs['shopify_id']], $facebookAccountAttrs);
+        $facebookCustomer = FacebookCustomer::updateOrCreate(['shopify_id' => $facebookAccountAttrs['shopify_id']], $facebookAccountAttrs);
+        $this->createCustomerMetafields($facebookAccountAttrs);
 
         return response()->json([
             'error' => false,
-            'data' => $customerFacebookAccount->only(['name', 'shopify_id', 'facebook_id']),
+            'data' => $facebookCustomer->only(['name', 'shopify_id']),
             'message' => 'Facebook account details saved successfully',
         ]);
     }
@@ -39,18 +42,18 @@ class FacebookController extends Controller
             'shopify_id' => ['int', 'required'],
         ]);
 
-        $customerFacebookAccount = CustomerFacebookAccount::updateOrCreate(['shopify_id' => $facebookAccountAttrs['shopify_id']], $facebookAccountAttrs);
+        $facebookCustomer = FacebookCustomer::updateOrCreate(['shopify_id' => $facebookAccountAttrs['shopify_id']], $facebookAccountAttrs);
 
         return response()->json([
             'error' => false,
-            'data' => $customerFacebookAccount->only(['name', 'shopify_id', 'facebook_id']),
+            'data' => $facebookCustomer->only(['name', 'shopify_id']),
             'message' => 'Facebook account details saved successfully',
         ]);
     }
 
     public function checkUserIsFacebookAuthorized(string $name)
     {
-        $exists = CustomerFacebookAccount::where('name', $name)->exists();
+        $exists = FacebookCustomer::where('name', $name)->exists();
         if ($exists) {
             return response()->json([
                 'error' => false,
@@ -62,5 +65,22 @@ class FacebookController extends Controller
             'error' => true,
             'data' => ['authorized' => false],
         ]);
+    }
+
+    protected function createCustomerMetafields(array $customerAttrs): array
+    {
+        $metafields = [
+            [
+                'key' => 'custom',
+                'namespace' => 'facebook_name',
+                'ownerId' => "gid://shopify/Customer/{$customerAttrs['shopify_id']}",
+                'type' => 'single_line_text_field',
+                'value' => $customerAttrs['name'],
+            ],
+        ];
+
+        $this->shopify->setMetaFields($metafields);
+
+        return $metafields;
     }
 }
