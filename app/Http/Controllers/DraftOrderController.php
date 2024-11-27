@@ -9,8 +9,8 @@ use App\Actions\GetCustomerInfo;
 use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
 use App\Models\ActivityLog;
-use App\Models\CustomerFacebookAccount;
 use App\Models\DraftOrder;
+use App\Models\FacebookCustomer;
 use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -117,8 +117,8 @@ class DraftOrderController extends Controller
             'product_id' => ['required'],
         ]);
 
-        $customerFacebookAccount = CustomerFacebookAccount::where('name', $request->string('name'))->first();
-        if (! $customerFacebookAccount) {
+        $facebookCustomer = FacebookCustomer::where('name', $request->string('name'))->first();
+        if (! $facebookCustomer) {
             $accountLink = 'https://www.hotsy-totsy.com/';
 
             return response()->json([
@@ -139,7 +139,7 @@ class DraftOrderController extends Controller
         ]];
 
         $newDraftOrder = true;
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerFacebookAccount->shopify_id)
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)
             ->where('status', 'draft')
             ->exists();
         \logger()->info('draft order found ', ['status' => $customerDraftOrder]);
@@ -147,7 +147,7 @@ class DraftOrderController extends Controller
             $newDraftOrder = false;
         }
 
-        $result = $this->createOrUpdateDraftOrder($lineItem, (string) $customerFacebookAccount->shopify_id, $shopify);
+        $result = $this->createOrUpdateDraftOrder($lineItem, (string) $facebookCustomer->shopify_id, $shopify);
 
         if (isset($result['lowStock'])) {
             return response()->json([

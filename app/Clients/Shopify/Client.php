@@ -4,10 +4,11 @@ namespace App\Clients\Shopify;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Iterator;
 
 class Client
 {
-    private string $version = '2024-04';
+    private string $version = '2024-10';
 
     private PendingRequest $http;
 
@@ -59,6 +60,55 @@ class Client
         info('orderId:'.$orderId);
 
         return $this->http->get("/draft_orders/{$orderId}.json")->json('draft_order');
+    }
+
+    public function customerCount(): int
+    {
+        return $this->http->get('/customers/count.json')->json('count');
+    }
+
+    public function getAllCustomers(array $params = []): Iterator
+    {
+        $nextPage = true;
+        unset($params['page_info']);
+        $params = \array_merge($params, ['limit' => 250, 'active' => true]);
+        while ($nextPage) {
+            \is_string($nextPage) ? $params['page_info'] = $nextPage : null;
+            // @phpstan-ignore ternary.alwaysTrue
+            $res = $this->http->get('/customers.json'.($params ? '?'.\http_build_query($params) : ''));
+
+            $customers = $res->json()['customers'];
+            if (empty($customers)) {
+                return;
+            }
+
+            foreach ($customers as $customer) {
+                yield $customer;
+            }
+
+            $pagination = $this->parsePaginationLinks($res->header('Link'));
+            $nextPage = $pagination['next'] ?? false;
+        }
+
+    }
+
+    private function parsePaginationLinks(string $linksHeader): array
+    {
+
+        $availableLinks = [];
+        $links = explode(',', $linksHeader);
+        foreach ($links as $link) {
+
+            if (preg_match('/<(.*)>;\srel=\\"(.*)\\"/', $link, $matches)) {
+
+                $query_str = parse_url($matches[1], PHP_URL_QUERY);
+                // @phpstan-ignore argument.type
+                parse_str($query_str, $query_params);
+                $availableLinks[$matches[2]] = $query_params['page_info'];
+            }
+        }
+
+        return $availableLinks;
     }
 
     public function createDraftOrder(array $draftOrder): array
@@ -192,6 +242,11 @@ class Client
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.webhookSubscriptionCreate.webhookSubscription.id');
     }
 
+    public function getCustomerMetafields(int $customerId, array $params = []): array
+    {
+        return $this->http->get("/customers/{$customerId}/metafields.json".($params ? '?'.\http_build_query($params) : ''))->json('metafields');
+    }
+
     public function deleteSubscription(string $id): bool
     {
         $query = '
@@ -208,5 +263,32 @@ class Client
         $variables = \compact('id');
 
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.webhookSubscriptionDelete.deletedWebhookSubscriptionId') == $id;
+    }
+
+    public function setMetaFields(array $metafields): array
+    {
+        $query = '
+            mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) { 
+                metafieldsSet(metafields: $metafields) { 
+                    metafields { 
+                        key 
+                        namespace 
+                        value 
+                        createdAt 
+                        updatedAt 
+                    } 
+                    userErrors { 
+                        field 
+                        message 
+                        code 
+                    } 
+                } 
+            }
+        ';
+        $variables = [
+            'metafields' => $metafields,
+        ];
+
+        return $this->http->post('/graphql.json', compact('query', 'variables'))->json();
     }
 }

@@ -10,7 +10,7 @@ Route::post('/create-draft-order', [DraftOrderController::class, 'create']);
 Route::post('/update-draft-order', [DraftOrderController::class, 'update']);
 Route::get('/get-draft-order/{customerId}', [DraftOrderController::class, 'index']);
 
-Route::get('/facebook-account/{customerFacebookAccount:shopify_id}', [FacebookController::class, 'show']);
+Route::get('/facebook-account/{facebookCustomer:shopify_id}', [FacebookController::class, 'show']);
 Route::post('/facebook-account', [FacebookController::class, 'store']);
 Route::post('/facebook-account-with-name', [FacebookController::class, 'authorizeWithNameAutomatically']);
 
