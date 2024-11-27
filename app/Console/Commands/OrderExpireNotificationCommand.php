@@ -32,8 +32,6 @@ class OrderExpireNotificationCommand extends Command
     public function handle(Client $shopify): void
     {
 
-        info('notification job run');
-
         $now = Carbon::now();
         $settings = Setting::first();
         $orders = DraftOrder::where('status', 'draft')->get();
@@ -48,8 +46,13 @@ class OrderExpireNotificationCommand extends Command
 
             if ($remainingTime <= 24) {
                 if (! $order->is_expire_notification_sent) {
-                    $customerDetails = $shopify->getCustomerDetails($order->customer_shopify_id);
-                    info($customerDetails);
+                    try {
+                        $customerDetails = $shopify->getCustomerDetails($order->customer_shopify_id);
+                    } catch (\Throwable $th) {
+                        \logger()->error('Error in getting customer details', ['error' => $th->getMessage(), 'shopify_order_id' => $order->order_id]);
+
+                        continue;
+                    }
                     Mail::to($customerDetails['email'])
                         ->send(new OrderExpireNotification($expiryTime->toDateTimeString()));
 
