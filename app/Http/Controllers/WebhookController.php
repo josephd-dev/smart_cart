@@ -28,7 +28,16 @@ class WebhookController extends Controller
                 'handler' => \App\Handlers\DraftOrderDelete::class,
                 'callback' => \secure_url('/api/webhooks'),
             ],
-
+            [
+                'name' => 'CUSTOMERS_CREATE',
+                'handler' => \App\Handlers\CustomerHandler::class,
+                'callback' => \secure_url('/api/webhooks'),
+            ],
+            [
+                'name' => 'CUSTOMERS_UPDATE',
+                'handler' => \App\Handlers\CustomerHandler::class,
+                'callback' => \secure_url('/api/webhooks'),
+            ],
         ];
     }
 
@@ -39,7 +48,6 @@ class WebhookController extends Controller
         foreach ($this->getWebhooks() as $webhook) {
             if (\array_search($webhook['name'], \array_column($registeredWebhooks, 'topic')) === false) {
                 $result = $shopify->createWebhookSubscription($webhook['name'], $webhook['callback']);
-                dump($result);
                 \info("{$webhook['name']} webhook registered");
             }
         }
