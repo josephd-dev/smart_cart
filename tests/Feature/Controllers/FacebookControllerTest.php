@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Controllers;
 
-use App\Models\CustomerFacebookDetails;
+use App\Models\FacebookCustomer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -19,15 +19,13 @@ class FacebookControllerTest extends TestCase
         ]);
 
         $payload = [
-            'customer_shopify_id' => $customerId,
-            'customer_facebook_id' => fake()->randomNumber(9),
+            'shopify_id' => $customerId,
         ];
 
         $this->post('api/facebook-authorization', $payload);
 
-        $this->assertDatabaseHas('customer_facebook_accounts', [
-            'customer_shopify_id' => $payload['customer_shopify_id'],
-            'customer_facebook_id' => $payload['customer_facebook_id'],
+        $this->assertDatabaseHas('facebook_customers', [
+            'shopify_id' => $payload['shopify_id'],
         ]);
     }
 
@@ -42,7 +40,7 @@ class FacebookControllerTest extends TestCase
 
         $this->post('api/facebook-account-with-name', $payload);
 
-        $this->assertDatabaseHas('customer_facebook_accounts', [
+        $this->assertDatabaseHas('facebook_customers', [
             'shopify_id' => $payload['shopify_id'],
             'name' => $payload['name'],
         ]);
@@ -50,21 +48,18 @@ class FacebookControllerTest extends TestCase
 
     public function testUpdateCustomerFacebookDetails(): void
     {
-        $customerFacebookDetails = CustomerFacebookDetails::factory([
-            'customer_shopify_id' => fake()->randomNumber(9),
-            'customer_facebook_id' => fake()->randomNumber(9),
+        $customerFacebookDetails = FacebookCustomer::factory([
+            'shopify_id' => fake()->randomNumber(9),
         ])->create();
 
         $payload = [
-            'customer_shopify_id' => $customerFacebookDetails->customer_shopify_id,
-            'customer_facebook_id' => fake()->randomNumber(9),
+            'shopify_id' => $customerFacebookDetails->shopify_id,
         ];
 
         $response = $this->post('api/facebook-authorization', $payload);
 
-        $this->assertDatabaseHas('customer_facebook_details', [
-            'customer_shopify_id' => $payload['customer_shopify_id'],
-            'customer_facebook_id' => $payload['customer_facebook_id'],
+        $this->assertDatabaseHas('facebook_customers', [
+            'shopify_id' => $payload['shopify_id'],
         ]);
     }
 }
