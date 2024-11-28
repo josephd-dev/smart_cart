@@ -67,29 +67,32 @@ class Client
         return $this->http->get('/customers/count.json')->json('count');
     }
 
-    public function getAllCustomers(array $params = []): Iterator
+    public function getCustomerIdsWithFacebookNames(): Iterator
     {
-        $nextPage = true;
-        unset($params['page_info']);
-        $params = \array_merge($params, ['limit' => 250, 'active' => true]);
-        while ($nextPage) {
-            \is_string($nextPage) ? $params['page_info'] = $nextPage : null;
-            // @phpstan-ignore ternary.alwaysTrue
-            $res = $this->http->get('/customers.json'.($params ? '?'.\http_build_query($params) : ''));
+        $afterCursor = '';
+        do {
+            $query = "{
+                customers(first: 250 {$afterCursor}) {
+                    nodes {
+                        id
+                        metafield(namespace:\"custom\" key:\"facebook_name\") {
+                            value
+                        }
+                    }
+                    pageInfo {
+                        hasNextPage
+                        endCursor
+                    }
+                }
+            }";
+            $res = $this->http->post('/graphql.json', ['query' => $query])->json('data.customers');
 
-            $customers = $res->json()['customers'];
-            if (empty($customers)) {
-                return;
+            $afterCursor = "after: \"{$res['pageInfo']['endCursor']}\"";
+            foreach ($res['nodes'] as $customer) {
+                yield ['id' => filter_var($customer['id'], FILTER_SANITIZE_NUMBER_INT), 'facebook_name' => $customer['metafield']['value'] ?? null];
             }
 
-            foreach ($customers as $customer) {
-                yield $customer;
-            }
-
-            $pagination = $this->parsePaginationLinks($res->header('Link'));
-            $nextPage = $pagination['next'] ?? false;
-        }
-
+        } while ($res['pageInfo']['hasNextPage']);
     }
 
     private function parsePaginationLinks(string $linksHeader): array

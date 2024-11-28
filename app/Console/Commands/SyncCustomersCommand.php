@@ -31,5 +31,7 @@ class SyncCustomersCommand extends Command
         $progressBar = $this->output->createProgressBar($shopify->customerCount());
 
         $syncCustomers->execute($progressBar);
+
+        $this->output->info('Customers synced successfully');
     }
 }

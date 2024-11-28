@@ -3,19 +3,19 @@
 namespace App\Actions;
 
 use App\Clients\Shopify\Client;
+use App\Models\FacebookCustomer;
 use Symfony\Component\Console\Helper\ProgressBar;
 
 class SyncCustomers
 {
-    public function __construct(private Client $shopify, private AddCustomer $addCustomer) {}
+    public function __construct(private Client $shopify) {}
 
     public function execute(?ProgressBar $progressBar = null): void
     {
-        \info('Start syncing shopify customers...');
-        $customers = $this->shopify->getAllCustomers(['fields' => 'id']);
+        $customers = $this->shopify->getCustomerIdsWithFacebookNames();
         foreach ($customers as $customer) {
             $progressBar?->advance();
-            $this->addCustomer->execute($customer);
+            FacebookCustomer::updateOrCreate(['shopify_id' => $customer['id']], ['name' => $customer['facebook_name']]);
         }
         $progressBar?->finish();
     }
