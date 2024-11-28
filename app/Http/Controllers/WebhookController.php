@@ -52,6 +52,7 @@ class WebhookController extends Controller
             }
         }
 
+        return \response('done');
     }
 
     public function processWebhook(Request $request)
