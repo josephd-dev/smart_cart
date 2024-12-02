@@ -271,21 +271,21 @@ class Client
     public function setMetaFields(array $metafields): array
     {
         $query = '
-            mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) { 
-                metafieldsSet(metafields: $metafields) { 
-                    metafields { 
-                        key 
-                        namespace 
-                        value 
-                        createdAt 
-                        updatedAt 
-                    } 
-                    userErrors { 
-                        field 
-                        message 
-                        code 
-                    } 
-                } 
+            mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) {
+                metafieldsSet(metafields: $metafields) {
+                    metafields {
+                        key
+                        namespace
+                        value
+                        createdAt
+                        updatedAt
+                    }
+                    userErrors {
+                        field
+                        message
+                        code
+                    }
+                }
             }
         ';
         $variables = [
