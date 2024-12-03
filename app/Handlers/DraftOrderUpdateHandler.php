@@ -23,14 +23,13 @@ class DraftOrderUpdateHandler
 
             $draftOrder->delete();
 
-            $activity = ActivityLog::create([
+            ActivityLog::create([
                 'performer' => 'app',
                 'verb' => 'delete',
                 'message' => 'App delete order '.$order['admin_graphql_api_id'].' from app as smart_cart tag not found',
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
-            info($activity);
 
             return;
         }
