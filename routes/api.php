@@ -6,9 +6,9 @@ use App\Http\Controllers\WebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/create-draft-order', [DraftOrderController::class, 'create']);
+Route::get('/draft-orders/{customerId}', [DraftOrderController::class, 'index']);
+Route::post('/draft-orders', [DraftOrderController::class, 'create']);
 Route::post('/update-draft-order', [DraftOrderController::class, 'update']);
-Route::get('/get-draft-order/{customerId}', [DraftOrderController::class, 'index']);
 
 Route::get('/facebook-account/{facebookCustomer:shopify_id}', [FacebookController::class, 'show']);
 Route::post('/facebook-account', [FacebookController::class, 'store']);
