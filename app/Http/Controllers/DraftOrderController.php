@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateDraftOrder;
 use App\Actions\DeleteOrderIfNoLineItemFound;
+use App\Actions\FetchDraftOrder;
 use App\Actions\GenerateMessageForUpdateOrder;
 use App\Actions\GetCustomerInfo;
 use App\Actions\UpdateDraftOrder;
 use App\Clients\Shopify\Client;
+use App\Exceptions\DraftOrderException;
+use App\Exceptions\StockAvailabilityException;
 use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 use App\Models\FacebookCustomer;
@@ -17,12 +20,18 @@ use Illuminate\Http\Request;
 
 class DraftOrderController extends Controller
 {
+    public function __construct(
+        private CreateDraftOrder $createDraftOrder,
+        private UpdateDraftOrder $updateDraftOrder,
+        private FetchDraftOrder $fetchDraftOrder,
+        private GetCustomerInfo $getCustomerInfo
+    ) {}
+
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
             ->first();
-        info('Checking draft order of '.$customerId);
 
         $customer = $getCustomerInfo->execute($customerId);
 
@@ -30,7 +39,6 @@ class DraftOrderController extends Controller
         $setting = Setting::first();
         $levelHours = $setting->$customerLvl;
 
-        info('level hours'.$levelHours);
         if (! $customerDraftOrder) {
             return response()->json([
                 'error' => false,
@@ -40,10 +48,8 @@ class DraftOrderController extends Controller
                 ],
             ]);
         }
-
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = $this->getProductImagesAndSubTotals($draftOrder['line_items'], $shopify);
-
         $draftOrder['line_items'] = $lineItems;
         $orderCreatedAt = Carbon::parse($customerDraftOrder->created_at);
         $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
@@ -65,7 +71,6 @@ class DraftOrderController extends Controller
         foreach ($lineItems as $lineItem) {
             $productIds[] = $lineItem['product_id'];
         }
-
         $productIds = implode(',', $productIds);
         $productDetails = $shopify->getMultipleProduct($productIds);
 
@@ -100,18 +105,32 @@ class DraftOrderController extends Controller
             'lineItems.*.qty' => ['required', 'numeric'],
         ]);
 
-        $result = $this->createOrUpdateDraftOrder($request->lineItems, $request->customerId, $shopify);
+        try {
+            $result = $this->createOrUpdateDraftOrder($request->lineItems, $request->customerId, $shopify);
 
-        return response()->json([
-            'error' => $result['error'],
-            'message' => $result['message'],
-        ]);
+            return response()->json([
+                'error' => false,
+                'message' => $result['message'],
+            ]);
+        } catch (DraftOrderException $e) {
+            logger()->error($e->getMessage());
+
+            return response()->json([
+                'error' => true,
+                'message' => $e->getMessage(),
+            ], 400);
+        } catch (StockAvailabilityException $e) {
+            logger()->error($e->getMessage());
+
+            return response()->json([
+                'error' => true,
+                'message' => $e->getMessage(),
+            ], 400);
+        }
     }
 
     public function reservedProductFromFacebook(Request $request, Client $shopify)
     {
-        info('product reserved request come');
-
         $request->validate([
             'name' => ['required', 'string'],
             'product_id' => ['required'],
@@ -142,7 +161,7 @@ class DraftOrderController extends Controller
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)
             ->where('status', 'draft')
             ->exists();
-        \logger()->info('draft order found ', ['status' => $customerDraftOrder]);
+
         if ($customerDraftOrder) {
             $newDraftOrder = false;
         }
@@ -171,7 +190,6 @@ class DraftOrderController extends Controller
     private function createOrUpdateDraftOrder(array $lineItems, string $customerId, Client $shopify)
     {
         $result = $this->checkStockAvailabilitiesOfVariants($lineItems, $customerId, $shopify, false);
-
         if (! $result['status']) {
             return [
                 'error' => true,
@@ -179,41 +197,16 @@ class DraftOrderController extends Controller
                 'lowStock' => true,
             ];
         }
-        $getCustomerInfo = app(GetCustomerInfo::class);
-        $customer = $getCustomerInfo->execute($customerId);
+        $customer = $this->getCustomerInfo->execute($customerId);
 
-        if ($customer['lvlFound'] == null) {
-            return [
-                'error' => true,
-                'message' => 'You cannot reserve items',
-            ];
+        if ($customer['lvlFound'] === null) {
+            throw new DraftOrderException('You cannot reserve items');
         }
 
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
-            ->where('status', 'draft')
-            ->first();
-
-        if (! $customerDraftOrder) {
-            $createDraftOrder = app(CreateDraftOrder::class);
-            $draftOrder = $createDraftOrder->execute($lineItems, $customer);
-            $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
-
-            ActivityLog::create([
-                'performer' => 'customer',
-                'verb' => 'add',
-                'customer_id' => $customerId,
-                'message' => $message,
-                'order_id' => $draftOrder->order_id,
-            ]);
-
-            return [
-                'error' => false,
-                'message' => 'Draft Order created successfully',
-            ];
-        } else {
-            $updateDraftOrder = app(UpdateDraftOrder::class);
-            $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $customerDraftOrder->order_id, $shopify);
-            $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
+        $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
+        if ($existingDraftOrder) {
+            $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
+            $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
 
             ActivityLog::create([
@@ -221,7 +214,7 @@ class DraftOrderController extends Controller
                 'verb' => 'update',
                 'message' => $message,
                 'customer_id' => $customerId,
-                'order_id' => $customerDraftOrder->order_id,
+                'order_id' => $existingDraftOrder->order_id,
             ]);
 
             return [
@@ -229,14 +222,25 @@ class DraftOrderController extends Controller
                 'message' => 'Draft Order updated successfully',
             ];
         }
+        $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
+        $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
+        ActivityLog::create([
+            'performer' => 'customer',
+            'verb' => 'add',
+            'customer_id' => $customer['id'],
+            'message' => $message,
+            'order_id' => $draftOrder->order_id,
+        ]);
+
+        return [
+            'error' => false,
+            'message' => 'Draft Order updated successfully',
+        ];
     }
 
     private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify, bool $calcQtyDifference)
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
-            ->where('status', 'draft')
-            ->first();
-
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->where('status', 'draft')->first();
         $draftOrder = null;
         if ($customerDraftOrder) {
             $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
@@ -253,7 +257,6 @@ class DraftOrderController extends Controller
                     }
                 }
             }
-
             if ($shopifyVariant['inventory_quantity'] < $differenceQty) {
                 $product = $shopify->getProduct($shopifyVariant['product_id']);
 
@@ -275,7 +278,14 @@ class DraftOrderController extends Controller
 
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
-        $message = 'Customer  '.$customerName.' has reserved '.count($lineItems).' products.';
+        $message = 'Customer '.$customerName.' has reserved the following products: ';
+        $itemDetails = [];
+        foreach ($lineItems as $lineItem) {
+
+            $itemDetails[] = $lineItem['name'].' (Qty: '.$lineItem['qty'].')';
+        }
+
+        $message .= implode(', ', $itemDetails);
 
         return $message;
     }
@@ -288,7 +298,6 @@ class DraftOrderController extends Controller
             'lineItems.*.variantId' => ['nullable'],
             'lineItems.*.qty' => ['nullable', 'numeric'],
             'lineItems.*.name' => ['required', 'string'],
-
         ]);
 
         $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $request->customerId, $shopify, true);
@@ -373,7 +382,6 @@ class DraftOrderController extends Controller
         foreach ($draftOrder['line_items'] as $lineItem) {
             $appliedDiscount = null;
             if ($lineItem['applied_discount'] != null) {
-
                 $appliedDiscount = [
                     'description' => '',
                     'value' => (float) $lineItem['applied_discount']['value'],
