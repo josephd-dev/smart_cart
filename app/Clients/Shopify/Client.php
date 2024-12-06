@@ -57,7 +57,6 @@ class Client
     public function getDraftOrder(string $orderGid): array
     {
         $orderId = substr($orderGid, strrpos($orderGid, '/') + 1);
-        info('orderId:'.$orderId);
 
         return $this->http->get("/draft_orders/{$orderId}.json")->json('draft_order');
     }
@@ -271,21 +270,21 @@ class Client
     public function setMetaFields(array $metafields): array
     {
         $query = '
-            mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) { 
-                metafieldsSet(metafields: $metafields) { 
-                    metafields { 
-                        key 
-                        namespace 
-                        value 
-                        createdAt 
-                        updatedAt 
-                    } 
-                    userErrors { 
-                        field 
-                        message 
-                        code 
-                    } 
-                } 
+            mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) {
+                metafieldsSet(metafields: $metafields) {
+                    metafields {
+                        key
+                        namespace
+                        value
+                        createdAt
+                        updatedAt
+                    }
+                    userErrors {
+                        field
+                        message
+                        code
+                    }
+                }
             }
         ';
         $variables = [

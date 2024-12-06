@@ -20,9 +20,10 @@ class FacebookControllerTest extends TestCase
 
         $payload = [
             'shopify_id' => $customerId,
+            'name' => fake()->name(),
         ];
 
-        $this->post('api/facebook-authorization', $payload);
+        $this->post('api/facebook-account', $payload);
 
         $this->assertDatabaseHas('facebook_customers', [
             'shopify_id' => $payload['shopify_id'],

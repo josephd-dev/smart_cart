@@ -50,19 +50,18 @@ class DraftOrderCreateHandler
 
             $message = 'Admin has create order # '.$order['admin_graphql_api_id'].' for customer  '.$order['customer']['first_name'].' '.$order['customer']['last_name'].'. Reserved '.count($order['line_items']).' products';
 
-            $activity = ActivityLog::create([
+            ActivityLog::create([
                 'performer' => 'admin',
                 'verb' => 'create',
                 'message' => $message,
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
-            info($activity);
 
             return;
         }
 
-        $activity = ActivityLog::create([
+        ActivityLog::create([
             'performer' => 'admin',
             'verb' => 'not create',
             'message' => 'Order '.$order['admin_graphql_api_id'].' not create in app customer lvl not found',

@@ -22,7 +22,6 @@ class GetCustomerInfo
                 break;
             }
         }
-
         $customer['name'] = $customer['first_name'].' '.$customer['last_name'];
         $customer['lvlFound'] = $lvlFound;
 

@@ -24,9 +24,8 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
         Route::get('/list', [ActivityLogController::class, 'index'])->name('activity-log.index');
     });
 
-    Route::get('/register-webhook', [WebhookController::class, 'registerWebhooks']);
-
 });
+Route::get('/register-webhook', [WebhookController::class, 'registerWebhooks']);
 
 Route::middleware([
     'auth:sanctum',
