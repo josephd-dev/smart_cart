@@ -109,7 +109,7 @@ class DraftOrderController extends Controller
             $result = $this->createOrUpdateDraftOrder($request->lineItems, $request->customerId, $shopify);
 
             return response()->json([
-                'error' => false,
+                'error' => $result['error'],
                 'message' => $result['message'],
             ]);
         } catch (DraftOrderException $e) {
