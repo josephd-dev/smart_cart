@@ -25,7 +25,6 @@ class AddCustomer
                 'name' => $facebookName,
             ]
         );
-        \info('The facebook customer update', ['facebookName' => $facebookName]);
     }
 
     private function deleteCustomer(int $customerId): void

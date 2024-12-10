@@ -10,6 +10,7 @@ class GetCustomerInfo
 
     public function execute(string $customerId): array
     {
+        // FIXME: We have started to handle customer webhook, so no need to get here we can also sync in. It will save us time when processing the request.
         $customer = $this->shopify->getCustomerDetails($customerId);
         $tags = array_map('trim', explode(',', $customer['tags']));
 

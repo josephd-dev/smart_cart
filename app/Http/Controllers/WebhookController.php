@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Clients\Shopify\Client;
 use App\Contracts\IHandler;
 use Illuminate\Http\Request;
+use App\Clients\Shopify\Client;
 use Shopify\Clients\HttpHeaders;
 use Shopify\Exception\InvalidWebhookException;
 
@@ -47,7 +47,7 @@ class WebhookController extends Controller
 
         foreach ($this->getWebhooks() as $webhook) {
             if (\array_search($webhook['name'], \array_column($registeredWebhooks, 'topic')) === false) {
-                $result = $shopify->createWebhookSubscription($webhook['name'], $webhook['callback']);
+                $shopify->createWebhookSubscription($webhook['name'], $webhook['callback']);
                 \info("{$webhook['name']} webhook registered");
             }
         }
