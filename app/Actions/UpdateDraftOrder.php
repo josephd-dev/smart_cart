@@ -2,9 +2,9 @@
 
 namespace App\Actions;
 
-use App\Clients\Shopify\Client;
-use App\Models\DraftOrder;
 use App\Models\Setting;
+use App\Models\DraftOrder;
+use App\Clients\Shopify\Client;
 
 class UpdateDraftOrder
 {
@@ -30,6 +30,7 @@ class UpdateDraftOrder
         $draftOrder = [
             'lineItems' => $lineItems,
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
+            'allowDiscountCodesInCheckout' => true,
         ];
 
         $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
