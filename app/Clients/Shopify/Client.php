@@ -2,9 +2,8 @@
 
 namespace App\Clients\Shopify;
 
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\Http;
 use Iterator;
+use Illuminate\Support\Facades\Http;
 
 class Client
 {
@@ -39,7 +38,7 @@ class Client
         return $this->http->put("/customers/{$customerId}.json", $payload)->json('customer');
     }
 
-    public function getProduct(string $productId): array
+    public function getProduct(int $productId): array
     {
         return $this->http->get("/products/{$productId}.json")->json('product');
     }
@@ -92,25 +91,6 @@ class Client
             }
 
         } while ($res['pageInfo']['hasNextPage']);
-    }
-
-    private function parsePaginationLinks(string $linksHeader): array
-    {
-
-        $availableLinks = [];
-        $links = explode(',', $linksHeader);
-        foreach ($links as $link) {
-
-            if (preg_match('/<(.*)>;\srel=\\"(.*)\\"/', $link, $matches)) {
-
-                $query_str = parse_url($matches[1], PHP_URL_QUERY);
-                // @phpstan-ignore argument.type
-                parse_str($query_str, $query_params);
-                $availableLinks[$matches[2]] = $query_params['page_info'];
-            }
-        }
-
-        return $availableLinks;
     }
 
     public function createDraftOrder(array $draftOrder): array

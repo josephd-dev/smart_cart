@@ -2,9 +2,9 @@
 
 namespace App\Actions;
 
-use App\Clients\Shopify\Client;
-use App\Models\DraftOrder;
 use App\Models\Setting;
+use App\Models\DraftOrder;
+use App\Clients\Shopify\Client;
 
 class CreateDraftOrder
 {
@@ -31,6 +31,7 @@ class CreateDraftOrder
             'tags' => 'smart_cart',
             'allowDiscountCodesInCheckout' => true,
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
+            'allowDiscountCodesInCheckout' => true,
         ];
         $shopifyDraftOrder = $this->shopify->createDraftOrder($draftOrder);
 

@@ -10,11 +10,10 @@ class CheckSmartCartTagFound
     {
 
         $tags = array_map('trim', explode(',', $tagsString));
-        info($tags);
         $smartTagFound = false;
 
         foreach ($tags as $tag) {
-            if ($tag == 'smart_cart') {
+            if ($tag == 'smart_cart' || $tag == 'reserve_cart') {
                 $smartTagFound = true;
                 break;
             }

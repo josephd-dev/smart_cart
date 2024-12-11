@@ -26,7 +26,7 @@ class DraftOrderUpdateHandler
             ActivityLog::create([
                 'performer' => 'app',
                 'verb' => 'delete',
-                'message' => 'App delete order '.$order['admin_graphql_api_id'].' from app as smart_cart tag not found',
+                'message' => 'App delete order '.$order['admin_graphql_api_id'].' from app as reserve_cart tag not found',
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
@@ -35,8 +35,8 @@ class DraftOrderUpdateHandler
         }
 
         $draftOrder = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->first();
-        if(!isset($order['customer']) || !isset($order['customer']['id'])){
-            info("No customer found on DraftOrder " . $order['admin_graphql_api_id']);
+        if (! isset($order['customer']) || ! isset($order['customer']['id'])) {
+            info('No customer found on DraftOrder '.$order['admin_graphql_api_id']);
         }
         if ($order['status'] == 'completed') {
             DraftOrder::where('order_id', $order['admin_graphql_api_id'])
@@ -71,9 +71,7 @@ class DraftOrderUpdateHandler
                     'order_id' => $order['admin_graphql_api_id'],
                 ]);
 
-                $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])
-                    ->exists();
-
+                $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->exists();
                 if (! $orderExists) {
                     $tags = array_map('trim', explode(',', $order['customer']['tags']));
 
@@ -88,22 +86,21 @@ class DraftOrderUpdateHandler
                     }
 
                     $customer['lvlFound'] = $lvlFound;
-                    info("Not creating DraftOrder because no level tag found on customer " . $order['customer']['id']);
-                    
-        if ($customer['lvlFound'] != null) {
-                    $draftOrder = DraftOrder::create([
-                        'order_id' => $order['admin_graphql_api_id'],
-                        'customer_shopify_id' => $order['customer']['id'],
-                        'status' => 'draft',
-                        'tag' => $lvlFound,
-                    ]);
+                    \info('Not creating DraftOrder because no level tag found on customer '.$order['customer']['id']);
 
-                    $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
-                    $updateDraftOrderReserveTime->execute($draftOrder);
+                    if ($customer['lvlFound'] != null) {
+                        $draftOrder = DraftOrder::create([
+                            'order_id' => $order['admin_graphql_api_id'],
+                            'customer_shopify_id' => $order['customer']['id'],
+                            'status' => 'draft',
+                            'tag' => $lvlFound,
+                        ]);
 
-                    info('Draft order create by update');
-                    info($draftOrder);
-                }
+                        $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
+                        $updateDraftOrderReserveTime->execute($draftOrder);
+
+                        \info('Draft order create by update', ['draft' => $draftOrder]);
+                    }
                 }
 
             }

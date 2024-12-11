@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\CreateDraftOrder;
-use App\Actions\DeleteOrderIfNoLineItemFound;
-use App\Actions\FetchDraftOrder;
-use App\Actions\GenerateMessageForUpdateOrder;
-use App\Actions\GetCustomerInfo;
-use App\Actions\UpdateDraftOrder;
-use App\Clients\Shopify\Client;
-use App\Exceptions\DraftOrderException;
-use App\Exceptions\StockAvailabilityException;
-use App\Models\ActivityLog;
-use App\Models\DraftOrder;
-use App\Models\FacebookCustomer;
-use App\Models\Setting;
 use Carbon\Carbon;
+use App\Models\Setting;
+use App\Models\DraftOrder;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use App\Clients\Shopify\Client;
+use App\Actions\FetchDraftOrder;
+use App\Actions\GetCustomerInfo;
+use App\Models\FacebookCustomer;
+use App\Actions\CreateDraftOrder;
+use App\Actions\UpdateDraftOrder;
+use App\Exceptions\DraftOrderException;
+use App\Actions\DeleteOrderIfNoLineItemFound;
+use App\Actions\GenerateMessageForUpdateOrder;
+use App\Exceptions\StockAvailabilityException;
 
 class DraftOrderController extends Controller
 {
@@ -129,25 +129,12 @@ class DraftOrderController extends Controller
         }
     }
 
-    public function reservedProductFromFacebook(Request $request, Client $shopify)
+    public function reservedProductFromFacebook(FacebookCustomer $facebookCustomer, Request $request, Client $shopify)
     {
+        \logger()->debug('Product reserve request', $request->all());
         $request->validate([
-            'name' => ['required', 'string'],
-            'product_id' => ['required'],
+            'product_id' => ['required', 'int'],
         ]);
-
-        $facebookCustomer = FacebookCustomer::where('name', $request->string('name'))->first();
-        if (! $facebookCustomer) {
-            $accountLink = 'https://www.hotsy-totsy.com/';
-
-            return response()->json([
-                'error' => true,
-                'message' => 'Your Hotsy-Totsy account is not connected with your Facebook account. Please authorize by clicking here',
-                'data' => [
-                    'accountLink' => $accountLink,
-                ],
-            ]);
-        }
 
         $productDetails = $shopify->getProduct($request->product_id);
 
@@ -282,7 +269,7 @@ class DraftOrderController extends Controller
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
 
-            $itemDetails[] = $lineItem['name'].' (Qty: '.$lineItem['qty'].')';
+            $itemDetails[] = $lineItem['name'] ?? 'Default title'.' (Qty: '.$lineItem['qty'].')';
         }
 
         $message .= implode(', ', $itemDetails);
