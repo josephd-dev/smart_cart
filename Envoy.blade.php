@@ -4,7 +4,7 @@
     $env = isset($env) ? $env : 'staging';
     $repository = ($env == 'production') ? 'git@github.com-repo-0:RobustAgency/smart_cart.git' : 'git@github.com-repo-1:RobustAgency/smart_cart.git';
     $branch = $env == 'production' ? 'main' : 'staging';
-    $app_dir = $env == 'production' ? '/var/www/app' : '/var/www/smartcart';
+    $app_dir = '/var/www/smartcart';
     $releases_dir = $app_dir . '/releases';
     $release = date('Y_m_d_H_i');
     $new_release_dir = $releases_dir .'/'. $release;
