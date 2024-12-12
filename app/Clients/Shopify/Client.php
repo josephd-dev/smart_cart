@@ -274,4 +274,28 @@ class Client
 
         return $this->http->post('/graphql.json', compact('query', 'variables'))->json();
     }
+
+    public function deleteMetaFields(array $metafields): array
+    {
+        $query = '
+            mutation MetafieldsDelete($metafields: [MetafieldIdentifierInput!]!) {
+                metafieldsDelete(metafields: $metafields) {
+                    deletedMetafields {
+                        key
+                        namespace
+                        ownerId
+                    }
+                    userErrors {
+                        field
+                        message
+                    }
+                }
+            }
+        ';
+        $variables = [
+            'metafields' => $metafields,
+        ];
+
+        return $this->http->post('/graphql.json', compact('query', 'variables'))->json();
+    }
 }
