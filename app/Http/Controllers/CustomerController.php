@@ -56,7 +56,6 @@ class CustomerController extends Controller
     public function destroy(Request $request)
     {
         $facebookAccountAttrs = $request->validate([
-            'name' => ['string', 'required'],
             'shopify_id' => ['int', 'required'],
         ]);
 
