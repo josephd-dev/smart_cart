@@ -52,4 +52,27 @@ class CustomerController extends Controller
             'message' => 'Facebook account details saved successfully',
         ]);
     }
+
+    public function destroy(Request $request)
+    {
+        $facebookAccountAttrs = $request->validate([
+            'shopify_id' => ['int', 'required'],
+        ]);
+
+        $metafields = [
+            [
+                'key' => 'facebook_name',
+                'namespace' => 'custom',
+                'ownerId' => "gid://shopify/Customer/{$facebookAccountAttrs['shopify_id']}",
+            ],
+        ];
+        $this->shopify->deleteMetaFields($metafields);
+        FacebookCustomer::where('shopify_id', $facebookAccountAttrs['shopify_id'])->delete();
+
+        return response()->json([
+            'error' => false,
+            'data' => null,
+            'message' => 'Facebook account removed successfully',
+        ]);
+    }
 }

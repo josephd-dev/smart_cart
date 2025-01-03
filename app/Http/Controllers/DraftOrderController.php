@@ -75,7 +75,8 @@ class DraftOrderController extends Controller
         $productDetails = $shopify->getMultipleProduct($productIds);
 
         foreach ($lineItems as $index => $lineItem) {
-
+            $shopifyVariant = $shopify->getProductVariant($lineItem['variant_id']);
+            $lineItems[$index]['availableQuantity'] = $shopifyVariant['inventory_quantity'];
             $totalPrice = $lineItem['quantity'] * $lineItem['price'];
             $subTotal = $totalPrice;
             if (isset($lineItem['applied_discount'])) {
