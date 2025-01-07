@@ -32,7 +32,6 @@ class DraftOrderController extends Controller
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
             ->first();
-
         $customer = $getCustomerInfo->execute($customerId);
 
         $customerLvl = $customer['lvlFound'];
@@ -49,8 +48,8 @@ class DraftOrderController extends Controller
             ]);
         }
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
-        $lineItems = $this->getProductImagesAndSubTotals($draftOrder['line_items'], $shopify);
-        $draftOrder['line_items'] = $lineItems;
+        $lineItems = $this->getProductImagesAndSubTotals($draftOrder['lineItems'], $shopify);
+        $draftOrder['lineItems'] = $lineItems;
         $orderCreatedAt = Carbon::parse($customerDraftOrder->created_at);
         $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
 
@@ -65,31 +64,53 @@ class DraftOrderController extends Controller
         ]);
     }
 
-    private function getProductImagesAndSubTotals(array $lineItems, Client $shopify)
+    private function getProductImagesAndSubTotals(array $lineItems, Client $shopify): array
+    {
+        $productIds = $this->extractProductIds($lineItems);
+
+        $productDetails = $shopify->getMultipleProduct(implode(',', $productIds));
+
+        $lineItems = $this->updateLineItemsWithProductImages($lineItems, $productDetails);
+        $lineItems = $this->updateLineItemsWithAvailableQuantities($lineItems, $shopify);
+
+        return $lineItems['edges'];
+    }
+
+    private function extractProductIds(array $lineItems): array
     {
         $productIds = [];
         foreach ($lineItems as $lineItem) {
-            $productIds[] = $lineItem['product_id'];
-        }
-        $productIds = implode(',', $productIds);
-        $productDetails = $shopify->getMultipleProduct($productIds);
-
-        foreach ($lineItems as $index => $lineItem) {
-            $shopifyVariant = $shopify->getProductVariant($lineItem['variant_id']);
-            $lineItems[$index]['availableQuantity'] = $shopifyVariant['inventory_quantity'];
-            $totalPrice = $lineItem['quantity'] * $lineItem['price'];
-            $subTotal = $totalPrice;
-            if (isset($lineItem['applied_discount'])) {
-                $subTotal -= $lineItem['applied_discount']['amount'];
+            foreach ($lineItem as $item) {
+                $productIds[] = preg_replace('/\D/', '', $item['node']['product']['id']);
             }
+        }
 
-            $lineItems[$index]['total_price'] = $totalPrice;
-            $lineItems[$index]['sub_total'] = $subTotal;
+        return $productIds;
+    }
 
-            foreach ($productDetails as $product) {
-                if ($product['id'] == $lineItem['product_id']) {
-                    $lineItems[$index]['product_image'] = $product['image']['src'] ?? '';
+    private function updateLineItemsWithProductImages(array $lineItems, array $productDetails): array
+    {
+        foreach ($lineItems as &$lineItem) {
+            foreach ($lineItem as &$item) {
+                $productId = preg_replace('/\D/', '', $item['node']['product']['id']);
+                foreach ($productDetails as $product) {
+                    if ($product['id'] == $productId) {
+                        $item['node']['product_image'] = $product['image']['src'] ?? '';
+                    }
                 }
+            }
+        }
+
+        return $lineItems;
+    }
+
+    private function updateLineItemsWithAvailableQuantities(array $lineItems, Client $shopify): array
+    {
+        foreach ($lineItems as &$lineItem) {
+            foreach ($lineItem as &$item) {
+                $variantId = preg_replace('/\D/', '', $item['node']['variant']['id']);
+                $shopifyVariant = $shopify->getProductVariant($variantId);
+                $item['node']['availableQuantity'] = $shopifyVariant['inventory_quantity'] ?? 0;
             }
         }
 

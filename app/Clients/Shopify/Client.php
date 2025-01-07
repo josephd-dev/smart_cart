@@ -54,11 +54,263 @@ class Client
         return $this->http->get("/products.json?ids={$productIds}")->json('products');
     }
 
-    public function getDraftOrder(string $orderGid): array
+    public function getDraftOrder(string $orderId): ?array
     {
-        $orderId = substr($orderGid, strrpos($orderGid, '/') + 1);
+        $query = <<<'GRAPHQL'
+        query getDraftOrder($id: ID!) {
+            draftOrder(id: $id) {
+                id
+                note2
+                email
+                taxesIncluded
+                currencyCode
+                invoiceSentAt
+                createdAt
+                updatedAt
+                taxExempt
+                completedAt
+                allowDiscountCodesInCheckout
+                status
+                lineItems(first: 10) {
+                    edges {
+                        node {
+                            id
+                            title
+                            variant {
+                                id
+                                title
+                                price
+                                sku
+                            }
+                            vendor
+                            quantity
+                            requiresShipping
+                            taxable
+                            isGiftCard
+                            grams
+                            product {
+                                id
+                            }
+                            taxLines {
+                                rate
+                                price
+                                title
+                            }
+                            appliedDiscount {
+                                title
+                                description
+                                value
+                                valueType
+                                amountSet {
+                                    shopMoney {
+                                        amount
+                                        currencyCode
+                                    }
+                                    presentmentMoney {
+                                        amount
+                                        currencyCode
+                                    }
+                                }
+                            }
+                            name
+                            originalTotalSet {
+                                shopMoney {
+                                    amount
+                                    currencyCode
+                                }
+                                presentmentMoney {
+                                    amount
+                                    currencyCode
+                                }
+                            }
+                            discountedTotalSet {
+                                shopMoney {
+                                    amount
+                                    currencyCode
+                                }
+                                presentmentMoney {
+                                    amount
+                                    currencyCode
+                                }
+                            }
+                            customAttributes {
+                                key
+                                value
+                            }
+                        }
+                    }
+                }
+                name
+                reserveInventoryUntil
+                shippingAddress {
+                    address1
+                    address2
+                    city
+                    company
+                    country
+                    countryCode
+                    firstName
+                    lastName
+                    latitude
+                    longitude
+                    name
+                    phone
+                    province
+                    provinceCode
+                    zip
+                }
+                billingAddress {
+                    address1
+                    address2
+                    city
+                    company
+                    country
+                    countryCode
+                    firstName
+                    lastName
+                    latitude
+                    longitude
+                    name
+                    phone
+                    province
+                    provinceCode
+                    zip
+                }
+                invoiceUrl
+                appliedDiscount {
+                    title
+                    description
+                    value
+                    valueType
+                }
+                shippingLine {
+                    id
+                    title
+                    price
+                    isRemoved
+                    originalPriceSet {
+                        shopMoney {
+                            amount
+                            currencyCode
+                        }
+                        presentmentMoney {
+                            amount
+                            currencyCode
+                        }
+                    }
+                    phone
+                }
+                taxLines {
+                    rate
+                    price
+                    title
+                    source
+                    ratePercentage
+                    channelLiable
+                    priceSet {
+                        shopMoney {
+                            amount
+                            currencyCode
+                        }
+                        presentmentMoney {
+                            amount
+                            currencyCode
+                        }
+                    }
+                }
+                tags
+                totalPriceSet {
+                    shopMoney {
+                        amount
+                        currencyCode
+                    }
+                    presentmentMoney {
+                        amount
+                        currencyCode
+                    }
+                }
+                subtotalPriceSet {
+                    shopMoney {
+                        amount
+                        currencyCode
+                    }
+                    presentmentMoney {
+                        amount
+                        currencyCode
+                    }
+                }
+                totalTax
+                paymentTerms {
+                    id
+                    dueInDays
+                    overdue
+                    paymentTermsName
+                }
+                customer {
+                    id
+                    email
+                    firstName
+                    lastName
+                    displayName
+                    phone
+                    tags
+                    createdAt
+                    updatedAt
+                    state
+                    amountSpent {
+                        amount
+                        currencyCode
+                    }
+                    lastOrder {
+                        id
+                        name
+                    }
+                    note
+                    verifiedEmail
+                    multipassIdentifier
+                    taxExempt
+                    phone
+                    taxExemptions
+                    emailMarketingConsent {
+                        marketingState
+                        marketingOptInLevel
+                        consentUpdatedAt
+                    }
+                    smsMarketingConsent {
+                        consentCollectedFrom
+                        consentUpdatedAt
+                        marketingOptInLevel
+                        marketingState
+                    }
+                    defaultAddress {
+                        id
+                        name
+                        address1
+                        address2
+                        city
+                        company
+                        country
+                        countryCode
+                        firstName
+                        lastName
+                        phone
+                        province
+                        provinceCode
+                        zip
+                        formatted
+                        latitude
+                        longitude
+                    }
+                }
+            }
+        }
+        GRAPHQL;
 
-        return $this->http->get("/draft_orders/{$orderId}.json")->json('draft_order');
+        $variables = [
+            'id' => $orderId,
+        ];
+
+        return $this->http->post('/graphql.json', compact('query', 'variables'))->json('data.draftOrder');
     }
 
     public function customerCount(): int
