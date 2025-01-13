@@ -261,9 +261,10 @@ class DraftOrderController extends Controller
 
             $differenceQty = $lineItem['qty'];
             if ($draftOrder != null && $calcQtyDifference) {
-                foreach ($draftOrder['line_items'] as $orderLineItem) {
-                    if ($orderLineItem['variant_id'] == $lineItem['variantId']) {
-                        $differenceQty = $lineItem['qty'] - $orderLineItem['quantity'];
+                foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
+                    $variantId = preg_replace('/\D/', '', $orderLineItem['node']['variant']['id']);
+                    if ($variantId == $lineItem['variantId']) {
+                        $differenceQty = $lineItem['qty'] - $orderLineItem['node']['quantity'];
                     }
                 }
             }
@@ -389,26 +390,25 @@ class DraftOrderController extends Controller
     private function getAndMergePreviousDraftOrderLineItems(array $lineItems, string $orderId, Client $shopify)
     {
         $draftOrder = $shopify->getDraftOrder($orderId);
-        foreach ($draftOrder['line_items'] as $lineItem) {
-            $appliedDiscount = null;
-            if ($lineItem['applied_discount'] != null) {
+        foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
+            if ($lineItem['node']['appliedDiscount'] != null) {
                 $appliedDiscount = [
                     'description' => '',
-                    'value' => (float) $lineItem['applied_discount']['value'],
-                    'amount' => $lineItem['applied_discount']['amount'],
-                    'valueType' => strtoupper($lineItem['applied_discount']['value_type']),
-                    'title' => $lineItem['applied_discount']['title'],
+                    'value' => (float) $lineItem['node']['appliedDiscount']['value'],
+                    'amount' => $lineItem['node']['appliedDiscount']['amount'],
+                    'valueType' => strtoupper($lineItem['node']['appliedDiscount']['valueType']),
+                    'title' => $lineItem['node']['appliedDiscount']['title'],
                 ];
             }
 
+            $variantId = preg_replace('/\D/', '', $lineItem['node']['variant']['id']);
             $lineItems[] = [
-                'variantId' => $lineItem['variant_id'],
-                'qty' => $lineItem['quantity'],
-                'appliedDiscount' => $appliedDiscount,
-                'price' => $lineItem['price'],
+                'variantId' => $variantId,
+                'qty' => $lineItem['node']['quantity'],
+                'appliedDiscount' => $appliedDiscount ?? null,
+                'price' => $lineItem['node']['variant']['price'],
             ];
         }
-
         $mergedLineItems = [];
         foreach ($lineItems as $item) {
             $variantId = $item['variantId'];
@@ -416,7 +416,6 @@ class DraftOrderController extends Controller
 
             if (isset($mergedLineItems[$variantId])) {
                 $mergedLineItems[$variantId]['qty'] += $qty;
-
                 if ($item['appliedDiscount'] != null) {
                     $discountData = $item['appliedDiscount'];
                     if ($discountData['valueType'] == 'PERCENTAGE') {
