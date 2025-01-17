@@ -29,8 +29,13 @@ class CustomerController extends Controller
             ->when($request->input('name'), function ($query, $name) {
                 return $query->where('name', $name);
             })
-            ->firstOrFail();
-
+            ->first();
+        if (! $facebookCustomer) {
+            return response()->json([
+                'error' => true,
+                'message' => 'Facebook account not found',
+            ]);
+        }
         return response()->json([
             'error' => false,
             'data' => $facebookCustomer->only(['id', 'name', 'shopify_id']),

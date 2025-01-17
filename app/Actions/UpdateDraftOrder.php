@@ -17,7 +17,7 @@ class UpdateDraftOrder
         foreach ($lineItemsData as $lineItem) {
 
             $lineItems[] = [
-                'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variantId'],
+                'variantId' => $lineItem['variantId'],
                 'quantity' => $lineItem['qty'],
                 'appliedDiscount' => $lineItem['applied_discount'],
             ];
@@ -32,7 +32,6 @@ class UpdateDraftOrder
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
             'allowDiscountCodesInCheckout' => true,
         ];
-
         $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
     }
 }
