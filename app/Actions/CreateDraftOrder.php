@@ -12,6 +12,7 @@ class CreateDraftOrder
 
     public function execute(array $lineItemsData, array $customer): DraftOrder
     {
+        \dd($customer, $lineItemsData);
         $customerId = 'gid://shopify/Customer/'.$customer['id'];
 
         $lineItems = [];
