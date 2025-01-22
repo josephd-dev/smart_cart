@@ -90,6 +90,7 @@ class Client
                             grams
                             product {
                                 id
+                                handle
                             }
                             taxLines {
                                 rate
