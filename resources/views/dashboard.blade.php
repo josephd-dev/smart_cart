@@ -6,7 +6,7 @@
 </head>
 <style>
     .spinner {
-      
+
         border-radius: 50%;
         width: 24px;
         height: 24px;
@@ -23,7 +23,7 @@
     .hidden-spinner{
         display: none !important
     }
-    
+
 
     @keyframes spin {
         to { transform: rotate(360deg); }
@@ -46,7 +46,7 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
-            
+
             <body class="bg-gray-100">
                 {{-- {{ dd($activityLogs) }} --}}
                 <div class="container mx-auto p-4">
@@ -58,7 +58,9 @@
                                 @forelse($activityLogs as $activityLog)
                                     <tr>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 overflow-hidden">
-                                            <div class="max-w-[95%] overflow-x-auto truncate" title="{{ $activityLog->message }}">{{ $activityLog->message }}</div>
+                                            <div class="max-w-[95%] overflow-x-auto truncate" title="{{ $activityLog->message }}">
+                                                {!! $activityLog->message !!}
+                                            </div>
                                             <div>{{ $activityLog->created_at }}</div>
                                         </td>
                                     </tr>
@@ -81,7 +83,7 @@
                     </div>
                 </div>
                 </div>
-                
+
                 </body>
     </div>
 </div>
@@ -128,13 +130,13 @@
                                 <label for="tier-5" class="block mb-2 text-sm font-medium text-gray-900 ">Level 5</label>
                                 <input type="number" name="tier-5" id="tier-5" placeholder="Number of hours" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"  min="0"/>
                             </div>
-                            
+
                             <button type="submit" id="saveButton" class="w-full text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center flex justify-center items-center">
 
                                     <span id="save-button">Save</span>
                                     <div class="spinner spinner-button hidden" id="button-spinner"></div>
                             </button>
-                            
+
                         </form>
                     </div>
                 </div>
@@ -144,7 +146,7 @@
 </div>
 </x-app-layout>
 
-    
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
@@ -164,7 +166,7 @@
                 lvl4: document.getElementById('tier-4'),
                 lvl5: document.getElementById('tier-5')
             };
-    
+
             // Function to fetch settings
             async function fetchSettings() {
                 try {
@@ -174,7 +176,7 @@
                     }
                     const data = await response.json();
                     const settingData = data.data?.setting;
-    
+
                     // Populate input fields if settingData exists, otherwise default to zero
                     Object.keys(tierInputs).forEach(key => {
                         tierInputs[key].value = settingData ? settingData[key] : 0;
@@ -183,19 +185,19 @@
                     console.error('Error fetching logs:', error);
                 }
             }
-    
+
             // Initial fetchSettings call
             fetchSettings();
-    
+
             // Event listener for tiers form submission
             tiersForm.addEventListener('submit', async function(event) {
                 event.preventDefault();
-    
+
                 // Show loading spinner and hide button content
                 buttonspinner.classList.remove("hidden");
                 buttonContent.classList.add("hidden");
                 saveButton.disabled = true;
-    
+
                 const formData = new FormData(event.target);
                 const data = {
                     lvl1: Number(formData.get('tier-1')),
@@ -204,7 +206,7 @@
                     lvl4: Number(formData.get('tier-4')),
                     lvl5: Number(formData.get('tier-5'))
                 };
-    
+
                 try {
                     const response = await fetch('/setting', {
                         method: 'POST',
@@ -214,9 +216,9 @@
                         },
                         body: JSON.stringify(data)
                     });
-    
+
                     const result = await response.json();
-    
+
                     if (response.ok) {
                         alert(result.message);
                         fetchSettings();
@@ -233,14 +235,13 @@
                     buttonContent.classList.remove("hidden");
                 }
             });
-    
+
             // Event listeners for modal open and close buttons
             modalOpenButton.addEventListener("click", () => {
                 modalComponent.classList.remove("hidden");
             });
             modalCloseButton.addEventListener("click", () => {
                 modalComponent.classList.add("hidden");
-            });            
+            });
         });
     </script>
-    
