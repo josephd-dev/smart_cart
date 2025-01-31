@@ -161,7 +161,7 @@ class DraftOrderController extends Controller
         $productDetails = $shopify->getProduct($request->product_id);
         \info("productDetails to reserve", [$productDetails]);
         $lineItem = [[
-            'variantId' => $productDetails['variants'][0]['id'],
+            'variantId' => "gid://shopify/ProductVariant/" . $productDetails['variants'][0]['id'],
             'qty' => 1,
             'name' => $productDetails['variants'][0]['title'],
         ]];
