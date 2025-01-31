@@ -388,7 +388,9 @@ class Client
             'input' => $draftOrder,
         ];
 
-        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
+        $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
+        \info("updateDraftOrder response", [$response]);
+        return $response;
     }
 
     public function deleteDraftOrder(string $orderId): array

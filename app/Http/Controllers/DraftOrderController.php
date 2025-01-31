@@ -218,7 +218,7 @@ class DraftOrderController extends Controller
         \info("Line Items", [$lineItems]);
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
-            \info("Adding in existing draft order" . $existingDraftOrder->order_id . " of customer" . $customerId);
+            \info("Adding in existing draft order" . $existingDraftOrder->order_id . " of customer " . $customerId);
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
             $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
@@ -235,7 +235,7 @@ class DraftOrderController extends Controller
             ];
         }
         $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
-        \info("Created draft order" . $draftOrder->order_id . " of customer" . $customerId);
+        \info("Created draft order" . $draftOrder->order_id . " of customer " . $customerId);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
