@@ -11,6 +11,7 @@ Route::post('/update-draft-order', [DraftOrderController::class, 'update']);
 
 Route::get('/customer', [CustomerController::class, 'show']);
 Route::post('/customer', [CustomerController::class, 'store']);
+Route::delete('/customer', [CustomerController::class, 'destroy']);
 
 Route::post('/customer/{facebookCustomer}/reserve-product', [DraftOrderController::class, 'reservedProductFromFacebook']);
 

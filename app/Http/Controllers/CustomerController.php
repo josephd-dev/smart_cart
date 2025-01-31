@@ -29,8 +29,13 @@ class CustomerController extends Controller
             ->when($request->input('name'), function ($query, $name) {
                 return $query->where('name', $name);
             })
-            ->firstOrFail();
-
+            ->first();
+        if (! $facebookCustomer) {
+            return response()->json([
+                'error' => true,
+                'message' => 'Facebook account not found',
+            ]);
+        }
         return response()->json([
             'error' => false,
             'data' => $facebookCustomer->only(['id', 'name', 'shopify_id']),
@@ -50,6 +55,29 @@ class CustomerController extends Controller
             'error' => false,
             'data' => $facebookCustomer->only(['name', 'shopify_id']),
             'message' => 'Facebook account details saved successfully',
+        ]);
+    }
+
+    public function destroy(Request $request)
+    {
+        $facebookAccountAttrs = $request->validate([
+            'shopify_id' => ['int', 'required'],
+        ]);
+
+        $metafields = [
+            [
+                'key' => 'facebook_name',
+                'namespace' => 'custom',
+                'ownerId' => "gid://shopify/Customer/{$facebookAccountAttrs['shopify_id']}",
+            ],
+        ];
+        $this->shopify->deleteMetaFields($metafields);
+        FacebookCustomer::where('shopify_id', $facebookAccountAttrs['shopify_id'])->delete();
+
+        return response()->json([
+            'error' => false,
+            'data' => null,
+            'message' => 'Facebook account removed successfully',
         ]);
     }
 }
