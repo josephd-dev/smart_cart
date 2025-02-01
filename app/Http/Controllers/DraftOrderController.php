@@ -358,6 +358,7 @@ class DraftOrderController extends Controller
             $lineItems = $request->lineItems;
             foreach ($lineItems as $index => $lineItem) {
                 if ($lineItem['applied_discount'] != null) {
+                    \info("lineItem", [$lineItem]);
 
                     $appliedDiscount = [
                         'description' => '',
