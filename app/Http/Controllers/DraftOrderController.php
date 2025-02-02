@@ -397,9 +397,10 @@ class DraftOrderController extends Controller
                 $appliedDiscount = [
                     'description' => '',
                     'value' => (float) $lineItem['node']['appliedDiscount']['value'],
-                    'amount' => $lineItem['node']['appliedDiscount']['amount'],
+                    'amountSet' => $lineItem['node']['appliedDiscount']['amountSet'],
                     'valueType' => strtoupper($lineItem['node']['appliedDiscount']['valueType']),
                     'title' => $lineItem['node']['appliedDiscount']['title'],
+
                 ];
             }
 
