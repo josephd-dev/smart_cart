@@ -363,16 +363,7 @@ class DraftOrderController extends Controller
                     $appliedDiscount = [
                         'description' => '',
                         'value' => (float) $lineItem['applied_discount']['value'],
-                        'amountSet' => [
-                            'shopMoney' => [
-                                'amount' => (float) $lineItem['applied_discount']['amountSet']['shopMoney']['amount'],
-                                'currencyCode' => $lineItem['applied_discount']['amountSet']['shopMoney']['currencyCode'],
-                            ],
-                            'presentmentMoney' => [
-                                'amount' => (float) $lineItem['applied_discount']['amountSet']['presentmentMoney']['amount'],
-                                'currencyCode' => $lineItem['applied_discount']['amountSet']['presentmentMoney']['currencyCode'],
-                            ],
-                        ],
+                        // 'amountSet' => $lineItem['applied_discount']['amountSet'],
                         'valueType' => strtoupper($lineItem['applied_discount']['valueType']),
                         'title' => $lineItem['applied_discount']['title'],
                     ];
@@ -406,16 +397,7 @@ class DraftOrderController extends Controller
                 $appliedDiscount = [
                     'description' => '',
                     'value' => (float) $lineItem['node']['appliedDiscount']['value'],
-                    'amountSet' => [
-                        'shopMoney' => [
-                            'amount' => (float) $lineItem['node']['appliedDiscount']['amountSet']['shopMoney']['amount'],
-                            'currencyCode' => $lineItem['node']['appliedDiscount']['amountSet']['shopMoney']['currencyCode'],
-                        ],
-                        'presentmentMoney' => [
-                            'amount' => (float) $lineItem['node']['appliedDiscount']['amountSet']['presentmentMoney']['amount'],
-                            'currencyCode' => $lineItem['node']['appliedDiscount']['amountSet']['presentmentMoney']['currencyCode'],
-                        ],
-                    ],
+                    // 'amountSet' => $lineItem['node']['appliedDiscount']['amountSet'],
                     'valueType' => strtoupper($lineItem['node']['appliedDiscount']['valueType']),
                     'title' => $lineItem['node']['appliedDiscount']['title'],
                 ];
