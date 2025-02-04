@@ -31,8 +31,8 @@ class UpdateDraftOrderReserveTime
             }
 
             $lineItems[] = [
-                'variantId' => 'gid://shopify/ProductVariant/' . $lineItem['variant_id'],
-                'quantity' => $lineItem['quantity'],
+                'variantId' => $lineItem['node']['variant']['id'],
+                'quantity' => $lineItem['node']['quantity'],
                 'appliedDiscount' => $appliedDiscount,
             ];
         }
