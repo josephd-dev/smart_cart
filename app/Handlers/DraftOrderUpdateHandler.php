@@ -26,7 +26,7 @@ class DraftOrderUpdateHandler
             ActivityLog::create([
                 'performer' => 'app',
                 'verb' => 'delete',
-                'message' => 'App delete order '.$order['admin_graphql_api_id'].' from app as reserve_cart tag not found',
+                'message' => 'App delete order ' . $order['admin_graphql_api_id'] . ' from app as reserve_cart tag not found',
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
@@ -36,7 +36,7 @@ class DraftOrderUpdateHandler
 
         $draftOrder = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->first();
         if (! isset($order['customer']) || ! isset($order['customer']['id'])) {
-            info('No customer found on DraftOrder '.$order['admin_graphql_api_id']);
+            info('No customer found on DraftOrder ' . $order['admin_graphql_api_id']);
         }
         if ($order['status'] == 'completed') {
             DraftOrder::where('order_id', $order['admin_graphql_api_id'])
@@ -47,11 +47,10 @@ class DraftOrderUpdateHandler
             ActivityLog::create([
                 'performer' => 'customer',
                 'verb' => 'order completed',
-                'message' => 'Customer Completed Order # '.$order['admin_graphql_api_id'],
+                'message' => 'Customer Completed Order # ' . $order['admin_graphql_api_id'],
                 'customer_id' => $order['customer']['id'],
                 'order_id' => $order['admin_graphql_api_id'],
             ]);
-
         } else {
             $thirtyMinutesAgo = Carbon::now()->subMinutes(30);
 
@@ -66,7 +65,7 @@ class DraftOrderUpdateHandler
                 ActivityLog::create([
                     'performer' => 'admin',
                     'verb' => 'update',
-                    'message' => 'Admin Update Order # '.$order['admin_graphql_api_id'],
+                    'message' => 'Admin Update Order # ' . $order['admin_graphql_api_id'],
                     'customer_id' => $order['customer']['id'],
                     'order_id' => $order['admin_graphql_api_id'],
                 ]);
@@ -86,7 +85,7 @@ class DraftOrderUpdateHandler
                     }
 
                     $customer['lvlFound'] = $lvlFound;
-                    \info('Not creating DraftOrder because no level tag found on customer '.$order['customer']['id']);
+                    \info('Not creating DraftOrder because no level tag found on customer ' . $order['customer']['id']);
 
                     if ($customer['lvlFound'] != null) {
                         $draftOrder = DraftOrder::create([
@@ -101,8 +100,9 @@ class DraftOrderUpdateHandler
 
                         \info('Draft order create by update', ['draft' => $draftOrder]);
                     }
+                } else {
+                    \info('Draft order already exists', ['draft' => $draftOrder]);
                 }
-
             }
         }
     }
