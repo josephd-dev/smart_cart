@@ -16,7 +16,6 @@ class UpdateDraftOrderReserveTime
 
         $draftOrder = $this->shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = [];
-        \info('draft order to UpdateDraftOrderReserveTime', ['draft' => $draftOrder]);
         foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
             $appliedDiscount = null;
             if ($lineItem['node']['appliedDiscount'] != null) {

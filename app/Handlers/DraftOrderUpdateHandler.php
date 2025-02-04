@@ -13,7 +13,6 @@ class DraftOrderUpdateHandler
 {
     public function handle(string $shopName, array $order): void
     {
-        \info('order to DraftOrderUpdateHandler', ['order' => $order]);
         $checkSmartCartTagFound = app(CheckSmartCartTagFound::class);
         if (! $checkSmartCartTagFound->execute($order['tags'])) {
             $draftOrder = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->first();
@@ -78,7 +77,6 @@ class DraftOrderUpdateHandler
                     $draftOrderDetails = $shopifyClient->getDraftOrder($order['admin_graphql_api_id']);
                     $haveReservationTime = isset($draftOrderDetails['reserveInventoryUntil']) && ! empty($draftOrderDetails['reserveInventoryUntil']);
                 }
-                \info('order exists and have reservation time', ['orderExists' => $orderExists, 'haveReservationTime' => $haveReservationTime]);
 
                 if ($orderExists && !$haveReservationTime) {
                     $tags = array_map('trim', explode(',', $order['customer']['tags']));
@@ -93,15 +91,6 @@ class DraftOrderUpdateHandler
                     }
 
                     $customer['lvlFound'] = $lvlFound;
-                    \info(
-                        'Not creating DraftOrder because no level tag found on customer ' . $order['customer']['id'],
-                        [
-                            'customer' => $order['customer'],
-                            'lvlFound' => $lvlFound,
-                            'tags' => $tags,
-                            'levels' => $levels,
-                        ]
-                    );
 
                     if ($customer['lvlFound'] != null) {
                         $draftOrder = DraftOrder::create([
@@ -115,6 +104,8 @@ class DraftOrderUpdateHandler
                         $updateDraftOrderReserveTime->execute($draftOrder);
 
                         \info('Draft order create by update', ['draft' => $draftOrder]);
+                    } else {
+                        \info('Not creating DraftOrder because no level tag found on customer ' . $order['customer']['id']);
                     }
                 }
             }
