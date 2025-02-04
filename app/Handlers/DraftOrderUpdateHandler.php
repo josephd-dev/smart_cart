@@ -13,6 +13,7 @@ class DraftOrderUpdateHandler
 {
     public function handle(string $shopName, array $order): void
     {
+        \info('order to DraftOrderUpdateHandler', ['order' => $order]);
         $checkSmartCartTagFound = app(CheckSmartCartTagFound::class);
         if (! $checkSmartCartTagFound->execute($order['tags'])) {
             $draftOrder = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->first();
