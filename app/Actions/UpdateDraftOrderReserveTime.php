@@ -17,16 +17,16 @@ class UpdateDraftOrderReserveTime
         $draftOrder = $this->shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = [];
         \info('draft order to UpdateDraftOrderReserveTime', ['draft' => $draftOrder]);
-        foreach ($draftOrder['lineItems'] as $lineItem) {
+        foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
             $appliedDiscount = null;
-            if ($lineItem['appliedDiscount'] != null) {
+            if ($lineItem['node']['appliedDiscount'] != null) {
 
                 $appliedDiscount = [
                     'description' => '',
-                    'value' => (float) $lineItem['appliedDiscount']['value'],
-                    'amount' => $lineItem['appliedDiscount']['amount'],
-                    'valueType' => strtoupper($lineItem['appliedDiscount']['value_type']),
-                    'title' => $lineItem['appliedDiscount']['title'],
+                    'value' => (float) $lineItem['node']['appliedDiscount']['value'],
+                    'amount' => $lineItem['node']['appliedDiscount']['amount'],
+                    'valueType' => strtoupper($lineItem['node']['appliedDiscount']['value_type']),
+                    'title' => $lineItem['node']['appliedDiscount']['title'],
                 ];
             }
 
