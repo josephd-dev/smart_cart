@@ -85,7 +85,6 @@ class DraftOrderUpdateHandler
 
                     $lvlFound = null;
                     $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
-
                     foreach ($tags as $tag) {
                         if (in_array($tag, $levels)) {
                             $lvlFound = $tag;
@@ -94,7 +93,15 @@ class DraftOrderUpdateHandler
                     }
 
                     $customer['lvlFound'] = $lvlFound;
-                    \info('Not creating DraftOrder because no level tag found on customer ' . $order['customer']['id']);
+                    \info(
+                        'Not creating DraftOrder because no level tag found on customer ' . $order['customer']['id'],
+                        [
+                            'customer' => $order['customer'],
+                            'lvlFound' => $lvlFound,
+                            'tags' => $tags,
+                            'levels' => $levels,
+                        ]
+                    );
 
                     if ($customer['lvlFound'] != null) {
                         $draftOrder = DraftOrder::create([
