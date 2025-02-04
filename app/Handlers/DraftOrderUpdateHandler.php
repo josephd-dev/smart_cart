@@ -4,6 +4,7 @@ namespace App\Handlers;
 
 use App\Actions\CheckSmartCartTagFound;
 use App\Actions\UpdateDraftOrderReserveTime;
+use App\Clients\Shopify\Client;
 use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 use Carbon\Carbon;
@@ -71,7 +72,14 @@ class DraftOrderUpdateHandler
                 ]);
 
                 $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->exists();
-                if (! $orderExists) {
+                if ($orderExists) {
+                    $shopifyClient = app(Client::class);
+                    $draftOrderDetails = $shopifyClient->getDraftOrder($order['admin_graphql_api_id']);
+                    $haveReservationTime = isset($draftOrderDetails['reserveInventoryUntil']) && ! empty($draftOrderDetails['reserveInventoryUntil']);
+                }
+                \info('order exists and have reservation time', ['orderExists' => $orderExists, 'haveReservationTime' => $haveReservationTime]);
+
+                if ($orderExists && !$haveReservationTime) {
                     $tags = array_map('trim', explode(',', $order['customer']['tags']));
 
                     $lvlFound = null;
@@ -100,8 +108,6 @@ class DraftOrderUpdateHandler
 
                         \info('Draft order create by update', ['draft' => $draftOrder]);
                     }
-                } else {
-                    \info('Draft order already exists', ['draft' => $draftOrder]);
                 }
             }
         }
