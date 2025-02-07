@@ -32,24 +32,65 @@ class DraftOrderController extends Controller
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
             ->where('status', 'draft')
             ->first();
-        $customer = $getCustomerInfo->execute($customerId);
-
-        $customerLvl = $customer['lvlFound'];
-        $setting = Setting::first();
-        $levelHours = $setting->$customerLvl;
 
         if (! $customerDraftOrder) {
             return response()->json([
-                'error' => false,
+                'error' => true,
                 'error_message' => 'Draft order not found.',
-                'data' => [
-                    'levelHours' => $levelHours,
-                ],
+                'data' => null,
             ]);
         }
-        $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
-        $lineItems = $this->getProductImagesAndSubTotals($draftOrder['lineItems'], $shopify);
-        $draftOrder['lineItems'] = $lineItems;
+
+        $customer = $getCustomerInfo->execute($customerId);
+        $customerLvl = $customer['lvlFound'] ?? null;
+
+        if (! $customerLvl) {
+            return response()->json([
+                'error' => true,
+                'error_message' => 'Customer level not found.',
+                'data' => null,
+            ]);
+        }
+
+        $setting = Setting::first();
+
+        if (! isset($setting->$customerLvl)) {
+            return response()->json([
+                'error' => true,
+                'error_message' => "Customer level settings not found for level: {$customerLvl}.",
+                'data' => null,
+            ]);
+        }
+
+        $levelHours = $setting->$customerLvl;
+        $draftOrder = $this->getProcessedDraftOrder($customerDraftOrder->order_id, $shopify);
+
+        $removedLineItems = [];
+        $updatedLineItems = [];
+
+        foreach ($draftOrder['lineItems'] as $lineItem) {
+            $availableQuantity = $lineItem['node']['availableQuantity'];
+
+            if ($availableQuantity < 0) {
+                $removedLineItems[] = $lineItem;
+            } else {
+                $updatedLineItems[] = [
+                    'title' => $lineItem['node']['title'],
+                    'variantId' => $lineItem['node']['variant']['id'],
+                    'qty' => $lineItem['node']['quantity'],
+                    'applied_discount' => $lineItem['node']['appliedDiscount'] ?? null,
+                ];
+            }
+        }
+
+        if (! empty($updatedLineItems)) {
+            $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
+            $this->updateDraftOrder->execute($updatedLineItems, $customer, $existingDraftOrder);
+        }
+
+        // Refresh the draft order
+        $draftOrder = $this->getProcessedDraftOrder($customerDraftOrder->order_id, $shopify);
+
         $orderCreatedAt = Carbon::parse($customerDraftOrder->created_at);
         $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
 
@@ -62,6 +103,14 @@ class DraftOrderController extends Controller
                 'levelHours' => $levelHours,
             ],
         ]);
+    }
+
+    private function getProcessedDraftOrder(string $orderId, Client $shopify)
+    {
+        $draftOrder = $shopify->getDraftOrder($orderId);
+        $draftOrder['lineItems'] = $this->getProductImagesAndSubTotals($draftOrder['lineItems'], $shopify);
+
+        return $draftOrder;
     }
 
     private function getProductImagesAndSubTotals(array $lineItems, Client $shopify): array
@@ -229,6 +278,7 @@ class DraftOrderController extends Controller
                 'customer_id' => $customerId,
                 'order_id' => $existingDraftOrder->order_id,
             ]);
+
             return [
                 'error' => false,
                 'message' => 'Draft Order updated successfully',
@@ -244,6 +294,7 @@ class DraftOrderController extends Controller
             'message' => $message,
             'order_id' => $draftOrder->order_id,
         ]);
+
         return [
             'error' => false,
             'message' => 'Draft Order created successfully',
@@ -271,10 +322,9 @@ class DraftOrderController extends Controller
                     }
                 }
             }
-            if ($shopifyVariant['inventory_quantity'] < $differenceQty) {
+            if ($shopifyVariant['inventory_quantity'] < 0) {
                 $product = $shopify->getProduct($shopifyVariant['product_id']);
-
-                $activityMessage = 'Customer want to add product ' . $product['title'] . ' quantity ' . $differenceQty . ' but has available stock quantity ' . $shopifyVariant['inventory_quantity'];
+                $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
                 ActivityLog::create([
                     'performer' => 'customer',
                     'verb' => 'add',
@@ -373,7 +423,6 @@ class DraftOrderController extends Controller
             $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
             $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
 
-
             ActivityLog::create([
                 'performer' => 'customer',
                 'verb' => 'update',
@@ -431,6 +480,7 @@ class DraftOrderController extends Controller
                 $mergedLineItems[$variantId]['appliedDiscount'] = $item['appliedDiscount'] ?? null;
             }
         }
+
         return array_map(function ($variantId, $mergedLineItems) {
             return ['variantId' => $variantId, 'qty' => $mergedLineItems['qty'], 'applied_discount' => $mergedLineItems['appliedDiscount']];
         }, array_keys($mergedLineItems), $mergedLineItems);

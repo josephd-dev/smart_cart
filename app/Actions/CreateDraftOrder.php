@@ -34,6 +34,7 @@ class CreateDraftOrder
             'allowDiscountCodesInCheckout' => true,
         ];
         $shopifyDraftOrder = $this->shopify->createDraftOrder($draftOrder);
+
         return DraftOrder::create([
             'order_id' => $shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id'],
             'customer_shopify_id' => $customer['id'],
