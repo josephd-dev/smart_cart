@@ -48,7 +48,7 @@ class DraftOrderCreateHandler
             $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
             $updateDraftOrderReserveTime->execute($draftOrder);
 
-            $message = 'Admin has create order # '.$order['admin_graphql_api_id'].' for customer  '.$order['customer']['first_name'].' '.$order['customer']['last_name'].'. Reserved '.count($order['line_items']).' products';
+            $message = 'Admin has create order # ' . $order['admin_graphql_api_id'] . ' for customer  ' . $order['customer']['first_name'] . ' ' . $order['customer']['last_name'] . '. Reserved ' . count($order['line_items']) . ' products';
 
             ActivityLog::create([
                 'performer' => 'admin',
@@ -64,7 +64,7 @@ class DraftOrderCreateHandler
         ActivityLog::create([
             'performer' => 'admin',
             'verb' => 'not create',
-            'message' => 'Order '.$order['admin_graphql_api_id'].' not create in app customer lvl not found',
+            'message' => 'Order ' . $order['admin_graphql_api_id'] . ' not create in app customer lvl not found',
             'customer_id' => $order['customer']['id'],
             'order_id' => $order['admin_graphql_api_id'],
         ]);

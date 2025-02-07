@@ -16,22 +16,22 @@ class UpdateDraftOrderReserveTime
 
         $draftOrder = $this->shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = [];
-        foreach ($draftOrder['line_items'] as $lineItem) {
+        foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
             $appliedDiscount = null;
-            if ($lineItem['applied_discount'] != null) {
+            if ($lineItem['node']['appliedDiscount'] != null) {
 
                 $appliedDiscount = [
                     'description' => '',
-                    'value' => (float) $lineItem['applied_discount']['value'],
-                    'amount' => $lineItem['applied_discount']['amount'],
-                    'valueType' => strtoupper($lineItem['applied_discount']['value_type']),
-                    'title' => $lineItem['applied_discount']['title'],
+                    'value' => (float) $lineItem['node']['appliedDiscount']['value'],
+                    'amount' => $lineItem['node']['appliedDiscount']['amount'],
+                    'valueType' => strtoupper($lineItem['node']['appliedDiscount']['value_type']),
+                    'title' => $lineItem['node']['appliedDiscount']['title'],
                 ];
             }
 
             $lineItems[] = [
-                'variantId' => 'gid://shopify/ProductVariant/'.$lineItem['variant_id'],
-                'quantity' => $lineItem['quantity'],
+                'variantId' => $lineItem['node']['variant']['id'],
+                'quantity' => $lineItem['node']['quantity'],
                 'appliedDiscount' => $appliedDiscount,
             ];
         }

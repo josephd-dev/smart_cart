@@ -28,7 +28,8 @@ class CreateDraftOrder
         $draftOrder = [
             'purchasingEntity' => ['customerId' => $customerId],
             'lineItems' => $lineItems,
-            'tags' => 'reserve_cart',
+            'tags' => 'smart_cart',
+            'allowDiscountCodesInCheckout' => true,
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
             'allowDiscountCodesInCheckout' => true,
         ];

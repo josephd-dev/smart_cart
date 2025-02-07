@@ -208,14 +208,16 @@ class DraftOrderController extends Controller
         ]);
 
         $productDetails = $shopify->getProduct($request->product_id);
-
+        \info("productDetails to reserve", [$productDetails]);
         $lineItem = [[
-            'variantId' => $productDetails['variants'][0]['id'],
+            'variantId' => "gid://shopify/ProductVariant/" . $productDetails['variants'][0]['id'],
             'qty' => 1,
             'name' => $productDetails['variants'][0]['title'],
         ]];
+        \info("lineItem to reserve", [$lineItem]);
 
         $newDraftOrder = true;
+        \info("facebookCustomer", [$facebookCustomer]);
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)
             ->where('status', 'draft')
             ->exists();
@@ -223,6 +225,8 @@ class DraftOrderController extends Controller
         if ($customerDraftOrder) {
             $newDraftOrder = false;
         }
+        \info("newDraftOrder", [$newDraftOrder]);
+        \info("customerDraftOrder", [$customerDraftOrder]);
 
         $result = $this->createOrUpdateDraftOrder($lineItem, (string) $facebookCustomer->shopify_id, $shopify);
 
@@ -237,12 +241,11 @@ class DraftOrderController extends Controller
         if ($newDraftOrder) {
             $message .= 'And your invoice has been started.';
         }
-
+        \info("returning message", [$message]);
         return response()->json([
             'error' => $result['error'],
             'message' => $message,
         ]);
-
     }
 
     private function createOrUpdateDraftOrder(array $lineItems, string $customerId, Client $shopify)
@@ -260,8 +263,11 @@ class DraftOrderController extends Controller
             throw new DraftOrderException('You cannot reserve items');
         }
 
+        \info("Customer Info", [$customer]);
+        \info("Line Items", [$lineItems]);
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
+            \info("Adding in existing draft order" . $existingDraftOrder->order_id . " of customer " . $customerId);
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
             $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
@@ -279,6 +285,7 @@ class DraftOrderController extends Controller
             ];
         }
         $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
+        \info("Created draft order" . $draftOrder->order_id . " of customer " . $customerId);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
@@ -326,7 +333,7 @@ class DraftOrderController extends Controller
                     'order_id' => $activityMessage,
                 ]);
 
-                return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
+                return ['status' => false, 'message' => 'Product ' . $product['title'] . ' has available stock quantity ' . $shopifyVariant['inventory_quantity']];
             }
         }
 
@@ -335,14 +342,14 @@ class DraftOrderController extends Controller
 
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
-        $message = 'Customer '.$customerName.' has reserved the following products: ';
+        $message = 'Customer ' . $customerName . ' has reserved the following products: ';
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
 
-            $itemDetails[] = $lineItem['name'] ?? 'Default title'.' (Qty: '.$lineItem['qty'].')';
+            $itemDetails[] = $lineItem['name'] ?? 'Default title' . ' (Qty: ' . $lineItem['qty'] . ')';
         }
 
-        $message .= implode(', ', $itemDetails);
+        $message .= implode('<br/> ', $itemDetails);
 
         return $message;
     }
@@ -401,17 +408,17 @@ class DraftOrderController extends Controller
             $lineItems = $request->lineItems;
             foreach ($lineItems as $index => $lineItem) {
                 if ($lineItem['applied_discount'] != null) {
+                    \info("lineItem", [$lineItem]);
 
                     $appliedDiscount = [
                         'description' => '',
                         'value' => (float) $lineItem['applied_discount']['value'],
-                        'amount' => $lineItem['applied_discount']['amount'],
-                        'valueType' => strtoupper($lineItem['applied_discount']['value_type']),
+                        // 'amountSet' => $lineItem['applied_discount']['amountSet'],
+                        'valueType' => strtoupper($lineItem['applied_discount']['valueType']),
                         'title' => $lineItem['applied_discount']['title'],
                     ];
                     $lineItems[$index]['applied_discount'] = $appliedDiscount;
                 }
-
             }
             $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
             $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
@@ -439,7 +446,7 @@ class DraftOrderController extends Controller
                 $appliedDiscount = [
                     'description' => '',
                     'value' => (float) $lineItem['node']['appliedDiscount']['value'],
-                    'amount' => $lineItem['node']['appliedDiscount']['amount'],
+                    // 'amountSet' => $lineItem['node']['appliedDiscount']['amountSet'],
                     'valueType' => strtoupper($lineItem['node']['appliedDiscount']['valueType']),
                     'title' => $lineItem['node']['appliedDiscount']['title'],
                 ];
@@ -471,7 +478,6 @@ class DraftOrderController extends Controller
             } else {
                 $mergedLineItems[$variantId]['qty'] = $qty;
                 $mergedLineItems[$variantId]['appliedDiscount'] = $item['appliedDiscount'] ?? null;
-
             }
         }
 
