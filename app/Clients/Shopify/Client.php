@@ -21,7 +21,27 @@ class Client
 
         $this->http = Http::withHeaders([
             'X-Shopify-Access-Token' => $accessToken,
-        ])->acceptJson()->retry(3, 30)->throw()->baseUrl($baseUrl);
+        ])->acceptJson()
+            ->retry(5, function ($exception, $request) {
+                // Check if it's a rate limit error
+                if ($exception instanceof \Illuminate\Http\Client\RequestException) {
+                    $response = $exception->response;
+                    $body = $response->json();
+
+                    if (
+                        $response->status() === 429 ||
+                        (isset($body['errors']) && str_contains($body['errors'], 'Exceeded 2 calls per second'))
+                    ) {
+                        return true;
+                    }
+                }
+                return false;
+            }, function ($exception, $request) {
+                // Exponential backoff starting at 1 second
+                return 1000 * pow(2, $request->retryCount() - 1);
+            })
+            ->throw()
+            ->baseUrl($baseUrl);
     }
 
     public function storeInfo(): array
