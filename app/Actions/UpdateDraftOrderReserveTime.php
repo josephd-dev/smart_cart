@@ -12,6 +12,7 @@ class UpdateDraftOrderReserveTime
 
     public function execute(DraftOrder $customerDraftOrder): void
     {
+        \info("UpdateDraftOrderReserveTime");
         $customer = $this->getCustomerInfo->execute($customerDraftOrder->customer_shopify_id);
 
         $draftOrder = $this->shopify->getDraftOrder($customerDraftOrder->order_id);
@@ -34,6 +35,11 @@ class UpdateDraftOrderReserveTime
                 'quantity' => $lineItem['node']['quantity'],
                 'appliedDiscount' => $appliedDiscount,
             ];
+            \Log::info("lineItem", [
+                'variantId' => $lineItem['node']['variant']['id'],
+                'quantity' => $lineItem['node']['quantity'],
+                'appliedDiscount' => $appliedDiscount,
+            ]);
         }
 
         $setting = Setting::first();
