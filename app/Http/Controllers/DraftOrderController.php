@@ -409,6 +409,24 @@ class DraftOrderController extends Controller
             foreach ($lineItems as $index => $lineItem) {
                 if ($lineItem['applied_discount'] != null) {
                     \info("lineItem in update", [$lineItem]);
+                    unset($lineItem['applied_discount']['amountSet']);
+                    // lineItem = [
+                    //     {
+                    //       "variantId": "gid://shopify/ProductVariant/45823003394306",
+                    //       "qty": 1,
+                    //       "name": "*Ordered 1/30* Paparazzi ♥ Planned Polka Dots - White ♥ Bracelet",
+                    //       "applied_discount": {
+                    //         "title": null,
+                    //         "description": null,
+                    //         "value": 5,
+                    //         "valueType": "FIXED_AMOUNT",
+                    //         "amountSet": {
+                    //           "shopMoney": { "amount": "5.0", "currencyCode": "USD" },
+                    //           "presentmentMoney": { "amount": "5.0", "currencyCode": "USD" }
+                    //         }
+                    //       }
+                    //     }
+                    //   ]
 
                     $appliedDiscount = [
                         'description' => '',
