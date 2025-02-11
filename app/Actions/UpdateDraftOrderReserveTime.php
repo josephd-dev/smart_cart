@@ -20,7 +20,9 @@ class UpdateDraftOrderReserveTime
         foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
             $appliedDiscount = null;
             if ($lineItem['node']['appliedDiscount'] != null) {
-
+                if (isset($lineItem['node']['appliedDiscount']['amountSet'])) {
+                    unset($lineItem['node']['appliedDiscount']['amountSet']);
+                }
                 $appliedDiscount = [
                     'description' => '',
                     'value' => (float) $lineItem['node']['appliedDiscount']['value'],

@@ -15,7 +15,9 @@ class UpdateDraftOrder
         $lineItems = [];
 
         foreach ($lineItemsData as $lineItem) {
-
+            if (isset($lineItem['applied_discount']['amountSet'])) {
+                unset($lineItem['applied_discount']['amountSet']);
+            }
             $lineItems[] = [
                 'variantId' => $lineItem['variantId'],
                 'quantity' => $lineItem['qty'],

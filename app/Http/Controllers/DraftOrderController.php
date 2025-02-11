@@ -70,6 +70,9 @@ class DraftOrderController extends Controller
 
         foreach ($draftOrder['lineItems'] as $lineItem) {
             $availableQuantity = $lineItem['node']['availableQuantity'];
+            if (isset($lineItem['node']['appliedDiscount']['amountSet'])) {
+                unset($lineItem['node']['appliedDiscount']['amountSet']);
+            }
 
             if ($availableQuantity < 0) {
                 $removedLineItems[] = $lineItem;
