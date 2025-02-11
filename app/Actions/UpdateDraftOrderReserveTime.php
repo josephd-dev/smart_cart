@@ -35,7 +35,7 @@ class UpdateDraftOrderReserveTime
                 'quantity' => $lineItem['node']['quantity'],
                 'appliedDiscount' => $appliedDiscount,
             ];
-            \Log::info("lineItem", [
+            \info("lineItem UpdateDraftOrderReserveTime", [
                 'variantId' => $lineItem['node']['variant']['id'],
                 'quantity' => $lineItem['node']['quantity'],
                 'appliedDiscount' => $appliedDiscount,

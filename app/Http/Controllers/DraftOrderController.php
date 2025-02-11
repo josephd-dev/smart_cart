@@ -324,7 +324,7 @@ class DraftOrderController extends Controller
             }
             if ($shopifyVariant['inventory_quantity'] < 0) {
                 $product = $shopify->getProduct($shopifyVariant['product_id']);
-                $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
+                $activityMessage = 'Customer want to add product ' . $product['title'] . ' quantity ' . $differenceQty . ' but has available stock quantity ' . $shopifyVariant['inventory_quantity'];
                 ActivityLog::create([
                     'performer' => 'customer',
                     'verb' => 'add',
@@ -408,7 +408,7 @@ class DraftOrderController extends Controller
             $lineItems = $request->lineItems;
             foreach ($lineItems as $index => $lineItem) {
                 if ($lineItem['applied_discount'] != null) {
-                    \info("lineItem", [$lineItem]);
+                    \info("lineItem in update", [$lineItem]);
 
                     $appliedDiscount = [
                         'description' => '',
