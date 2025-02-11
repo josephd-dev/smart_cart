@@ -22,11 +22,25 @@ class Client
         $this->http = Http::withHeaders([
             'X-Shopify-Access-Token' => $accessToken,
         ])->acceptJson()
+            ->beforeSending(function ($request) {
+                \info('Shopify API Request', [
+                    'method' => $request->method(),
+                    'url' => $request->url(),
+                    'timestamp' => now()->toDateTimeString(),
+                ]);
+            })
             ->retry(5, function ($exception, $request) {
                 // Check if it's a rate limit error
                 if ($exception instanceof \Illuminate\Http\Client\RequestException) {
                     $response = $exception->response;
                     $body = $response->json();
+
+                    \info('Shopify API Rate Limit Hit', [
+                        'attempt' => $request->retryCount(),
+                        'status' => $response->status(),
+                        'error' => $body['errors'] ?? null,
+                        'url' => $request->url(),
+                    ]);
 
                     if (
                         $response->status() === 429 ||
@@ -37,8 +51,15 @@ class Client
                 }
                 return false;
             }, function ($exception, $request) {
-                // Exponential backoff starting at 1 second
-                return 1000 * pow(2, $request->retryCount() - 1);
+                $delay = 1000 * pow(2, $request->retryCount() - 1);
+
+                \info('Shopify API Retry Scheduled', [
+                    'attempt' => $request->retryCount(),
+                    'delay_ms' => $delay,
+                    'url' => $request->url(),
+                ]);
+
+                return $delay;
             })
             ->throw()
             ->baseUrl($baseUrl);
