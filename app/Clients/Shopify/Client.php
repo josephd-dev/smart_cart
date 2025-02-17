@@ -29,39 +29,6 @@ class Client
                     'timestamp' => now()->toDateTimeString(),
                 ]);
             })
-            ->retry(5, function ($exception, $request) {
-                // Check if it's a rate limit error
-                if ($exception instanceof \Illuminate\Http\Client\RequestException) {
-                    $response = $exception->response;
-                    $body = $response->json();
-
-                    \info('Shopify API Rate Limit Hit', [
-                        'attempt' => $request->retryCount(),
-                        'status' => $response->status(),
-                        'error' => $body['errors'] ?? null,
-                        'url' => $request->url(),
-                    ]);
-
-                    if (
-                        $response->status() === 429 ||
-                        (isset($body['errors']) && str_contains($body['errors'], 'Exceeded 2 calls per second'))
-                    ) {
-                        return true;
-                    }
-                }
-                return false;
-            }, function ($exception, $request) {
-                $delay = 1000 * pow(2, $request->retryCount() - 1);
-
-                \info('Shopify API Retry Scheduled', [
-                    'attempt' => $request->retryCount(),
-                    'delay_ms' => $delay,
-                    'url' => $request->url(),
-                ]);
-
-                return $delay;
-            })
-            ->throw()
             ->baseUrl($baseUrl);
     }
 
