@@ -120,10 +120,10 @@ class DraftOrderController extends Controller
     {
         $productIds = $this->extractProductIds($lineItems);
 
-        $productDetails = $shopify->getMultipleProduct(implode(',', $productIds));
+        // $productDetails = $shopify->getMultipleProduct(implode(',', $productIds));
 
-        $lineItems = $this->updateLineItemsWithProductImages($lineItems, $productDetails);
-        $lineItems = $this->updateLineItemsWithAvailableQuantities($lineItems, $shopify);
+        // $lineItems = $this->updateLineItemsWithProductImages($lineItems, $productDetails);
+        // $lineItems = $this->updateLineItemsWithAvailableQuantities($lineItems, $shopify);
 
         return $lineItems['edges'];
     }
