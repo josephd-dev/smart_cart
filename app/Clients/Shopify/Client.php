@@ -87,7 +87,9 @@ class Client
                         node {
                             id
                             title
-                            image
+                            image {
+                                url
+                            }
                             variant {
                                 id
                                 title
