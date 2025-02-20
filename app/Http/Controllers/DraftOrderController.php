@@ -118,7 +118,7 @@ class DraftOrderController extends Controller
 
     private function getProductImagesAndSubTotals(array $lineItems, Client $shopify): array
     {
-        $productIds = $this->extractProductIds($lineItems);
+        // $productIds = $this->extractProductIds($lineItems);
 
         // $productDetails = $shopify->getMultipleProduct(implode(',', $productIds));
 
