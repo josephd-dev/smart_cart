@@ -291,19 +291,19 @@ class DraftOrderController extends Controller
                     }
                 }
             }
-            if ($shopifyVariant['inventory_quantity'] < 0) {
-                $product = $shopify->getProduct($shopifyVariant['product_id']);
-                $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
-                ActivityLog::create([
-                    'performer' => 'customer',
-                    'verb' => 'add',
-                    'customer_id' => $customerId,
-                    'message' => '',
-                    'order_id' => $activityMessage,
-                ]);
+            // if ($shopifyVariant['inventory_quantity'] < 0) {
+            //     $product = $shopify->getProduct($shopifyVariant['product_id']);
+            //     $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
+            //     ActivityLog::create([
+            //         'performer' => 'customer',
+            //         'verb' => 'add',
+            //         'customer_id' => $customerId,
+            //         'message' => '',
+            //         'order_id' => $activityMessage,
+            //     ]);
 
-                return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
-            }
+            //     return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
+            // }
         }
 
         return ['status' => true];
