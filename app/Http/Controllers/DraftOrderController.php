@@ -63,7 +63,7 @@ class DraftOrderController extends Controller
         }
 
         $levelHours = $setting->$customerLvl;
-        $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
+        $draftOrder = $this->getProcessedDraftOrder($customerDraftOrder->order_id, $shopify);
 
         /*$removedLineItems = [];
         $updatedLineItems = [];
