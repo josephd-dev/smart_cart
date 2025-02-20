@@ -54,7 +54,10 @@ class Client
 
     public function getProductVariant(string $variantId): array
     {
-        return $this->http->get("/variants/{$variantId}.json")->json('variant');
+        \info("getProductVariant variantId", [$variantId]);
+        $response = $this->http->get("/variants/{$variantId}.json")->json();
+        \info("getProductVariant response", [$response]);
+        return $response['variant'];
     }
 
     public function getMultipleProduct(string $productIds): array
