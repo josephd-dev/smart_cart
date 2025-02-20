@@ -65,7 +65,7 @@ class DraftOrderController extends Controller
         $levelHours = $setting->$customerLvl;
         $draftOrder = $this->getProcessedDraftOrder($customerDraftOrder->order_id, $shopify);
 
-        $removedLineItems = [];
+        /*$removedLineItems = [];
         $updatedLineItems = [];
 
         foreach ($draftOrder['lineItems'] as $lineItem) {
@@ -92,7 +92,7 @@ class DraftOrderController extends Controller
         }
 
         // Refresh the draft order
-        $draftOrder = $this->getProcessedDraftOrder($customerDraftOrder->order_id, $shopify);
+        $draftOrder = $this->getProcessedDraftOrder($customerDraftOrder->order_id, $shopify);*/
 
         $orderCreatedAt = Carbon::parse($customerDraftOrder->created_at);
         $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
