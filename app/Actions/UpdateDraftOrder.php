@@ -13,7 +13,6 @@ class UpdateDraftOrder
     public function execute(array $lineItemsData, array $customer, DraftOrder $customerDraftOrder): void
     {
         $lineItems = [];
-        $draftOrder = $this->shopify->getDraftOrder($customerDraftOrder->order_id);
         foreach ($lineItemsData as $lineItem) {
             if (isset($lineItem['applied_discount']['amountSet'])) {
                 unset($lineItem['applied_discount']['amountSet']);
@@ -28,8 +27,6 @@ class UpdateDraftOrder
         $setting = Setting::first();
         $customerLvl = $customer['lvlFound'];
         $tag = $setting->$customerLvl;
-        $reserveInventoryUntil = $draftOrder['reserveInventoryUntil'] ?? now()->addHours($tag)->toIso8601String();
-
         $draftOrder = [
             'lineItems' => $lineItems,
             'allowDiscountCodesInCheckout' => true,
