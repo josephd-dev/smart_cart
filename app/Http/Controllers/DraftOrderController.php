@@ -64,8 +64,6 @@ class DraftOrderController extends Controller
 
         $levelHours = $setting->$customerLvl;
         $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
-        $lineItems = $this->getProductImagesAndSubTotals($draftOrder['lineItems'], $shopify);
-        $draftOrder['lineItems'] = $lineItems;
 
         $orderCreatedAt = Carbon::parse($customerDraftOrder->created_at);
         $expiryTime = $orderCreatedAt->copy()->addHours($levelHours);
@@ -83,12 +81,12 @@ class DraftOrderController extends Controller
 
     private function getProductImagesAndSubTotals(array $lineItems, Client $shopify): array
     {
-        $productIds = $this->extractProductIds($lineItems);
+        // $productIds = $this->extractProductIds($lineItems);
 
-        $productDetails = $shopify->getMultipleProduct(implode(',', $productIds));
+        // $productDetails = $shopify->getMultipleProduct(implode(',', $productIds));
 
-        $lineItems = $this->updateLineItemsWithProductImages($lineItems, $productDetails);
-        $lineItems = $this->updateLineItemsWithAvailableQuantities($lineItems, $shopify);
+        // $lineItems = $this->updateLineItemsWithProductImages($lineItems, $productDetails);
+        // $lineItems = $this->updateLineItemsWithAvailableQuantities($lineItems, $shopify);
 
         return $lineItems['edges'];
     }

@@ -100,8 +100,8 @@ class DraftOrderUpdateHandler
                             'tag' => $lvlFound,
                         ]);
 
-                        $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
-                        $updateDraftOrderReserveTime->execute($draftOrder);
+                        // $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
+                        // $updateDraftOrderReserveTime->execute($draftOrder);
 
                         \info('Draft order create by update', ['draft' => $draftOrder]);
                     } else {
