@@ -79,59 +79,6 @@ class DraftOrderController extends Controller
         ]);
     }
 
-    private function getProductImagesAndSubTotals(array $lineItems, Client $shopify): array
-    {
-        // $productIds = $this->extractProductIds($lineItems);
-
-        // $productDetails = $shopify->getMultipleProduct(implode(',', $productIds));
-
-        // $lineItems = $this->updateLineItemsWithProductImages($lineItems, $productDetails);
-        // $lineItems = $this->updateLineItemsWithAvailableQuantities($lineItems, $shopify);
-
-        return $lineItems['edges'];
-    }
-
-    private function extractProductIds(array $lineItems): array
-    {
-        $productIds = [];
-        foreach ($lineItems as $lineItem) {
-            foreach ($lineItem as $item) {
-                $productIds[] = preg_replace('/\D/', '', $item['node']['product']['id']);
-            }
-        }
-
-        return $productIds;
-    }
-
-    private function updateLineItemsWithProductImages(array $lineItems, array $productDetails): array
-    {
-        foreach ($lineItems as &$lineItem) {
-            foreach ($lineItem as &$item) {
-                $productId = preg_replace('/\D/', '', $item['node']['product']['id']);
-                foreach ($productDetails as $product) {
-                    if ($product['id'] == $productId) {
-                        $item['node']['product_image'] = $product['image']['src'] ?? '';
-                    }
-                }
-            }
-        }
-
-        return $lineItems;
-    }
-
-    private function updateLineItemsWithAvailableQuantities(array $lineItems, Client $shopify): array
-    {
-        foreach ($lineItems as &$lineItem) {
-            foreach ($lineItem as &$item) {
-                $variantId = preg_replace('/\D/', '', $item['node']['variant']['id']);
-                $shopifyVariant = $shopify->getProductVariant($variantId);
-                $item['node']['availableQuantity'] = $shopifyVariant['inventory_quantity'] ?? 0;
-            }
-        }
-
-        return $lineItems;
-    }
-
     public function create(Request $request, Client $shopify)
     {
         $request->validate([

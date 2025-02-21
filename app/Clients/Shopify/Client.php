@@ -54,9 +54,8 @@ class Client
 
     public function getProductVariant(string $variantId): array
     {
-        \info("getProductVariant variantId", [$variantId]);
         $response = $this->http->get("/variants/{$variantId}.json")->json();
-        \info("getProductVariant response", [$response]);
+
         return $response['variant'];
     }
 
@@ -95,6 +94,7 @@ class Client
                                 title
                                 price
                                 sku
+                                inventoryQuantity
                             }
                             vendor
                             quantity
@@ -401,9 +401,10 @@ class Client
             'id' => $orderId,
             'input' => $draftOrder,
         ];
-        \info("updateDraftOrder variables", [$variables]);
+        \info('updateDraftOrder variables', [$variables]);
         $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
-        \info("updateDraftOrder response", [$response]);
+        \info('updateDraftOrder response', [$response]);
+
         return $response;
     }
 
@@ -495,7 +496,7 @@ class Client
 
     public function getCustomerMetafields(int $customerId, array $params = []): array
     {
-        return $this->http->get("/customers/{$customerId}/metafields.json" . ($params ? '?' . \http_build_query($params) : ''))->json('metafields');
+        return $this->http->get("/customers/{$customerId}/metafields.json".($params ? '?'.\http_build_query($params) : ''))->json('metafields');
     }
 
     public function deleteSubscription(string $id): bool
