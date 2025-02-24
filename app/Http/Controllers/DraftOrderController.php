@@ -121,16 +121,13 @@ class DraftOrderController extends Controller
         ]);
 
         $productDetails = $shopify->getProduct($request->product_id);
-        \info('productDetails to reserve', [$productDetails]);
         $lineItem = [[
             'variantId' => 'gid://shopify/ProductVariant/'.$productDetails['variants'][0]['id'],
             'qty' => 1,
             'name' => $productDetails['variants'][0]['title'],
         ]];
-        \info('lineItem to reserve', [$lineItem]);
 
         $newDraftOrder = true;
-        \info('facebookCustomer', [$facebookCustomer]);
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)
             ->where('status', 'draft')
             ->exists();
@@ -138,8 +135,6 @@ class DraftOrderController extends Controller
         if ($customerDraftOrder) {
             $newDraftOrder = false;
         }
-        \info('newDraftOrder', [$newDraftOrder]);
-        \info('customerDraftOrder', [$customerDraftOrder]);
 
         $result = $this->createOrUpdateDraftOrder($lineItem, (string) $facebookCustomer->shopify_id, $shopify);
 
@@ -154,11 +149,11 @@ class DraftOrderController extends Controller
         if ($newDraftOrder) {
             $message .= 'And your invoice has been started.';
         }
-        \info('returning message', [$message]);
 
         return response()->json([
             'error' => $result['error'],
             'message' => $message,
+            'image_url' => $productDetails['images'][0]['src'],
         ]);
     }
 
