@@ -38,7 +38,7 @@ class Client
     public function getCustomerDetails(string $customerId): array
     {
         $query = '
-          query GetCustomer($id: ID!) {
+        query getCustomer($id: ID!) {
             customer(id: $id) {
                 id
                 firstName
@@ -69,10 +69,9 @@ class Client
                 }
                 canDelete
             }
-        }
-        ';
+        }';
         $variables = [
-            'id' => $customerId,
+            'id' => "gid://shopify/Customer/{$customerId}",
         ];
 
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.customer');
