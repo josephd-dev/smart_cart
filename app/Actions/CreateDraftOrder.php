@@ -13,7 +13,6 @@ class CreateDraftOrder
     public function execute(array $lineItemsData, array $customer): DraftOrder
     {
         $customerId = 'gid://shopify/Customer/'.$customer['id'];
-
         $lineItems = [];
 
         foreach ($lineItemsData as $lineItem) {
