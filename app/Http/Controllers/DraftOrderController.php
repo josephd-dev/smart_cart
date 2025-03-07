@@ -119,8 +119,7 @@ class DraftOrderController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
-        $productGid = 'gid://shopify/Product/'.$request->product_id;
-        $productDetails = $shopify->getProduct($productGid);
+        $productDetails = $shopify->getProduct($request->product_id);
         $lineItem = [[
             'variantId' => 'gid://shopify/ProductVariant/'.$productDetails['variants'][0]['id'],
             'qty' => 1,

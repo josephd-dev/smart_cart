@@ -12,6 +12,7 @@ class CreateDraftOrder
 
     public function execute(array $lineItemsData, array $customer): DraftOrder
     {
+        $customerId = 'gid://shopify/Customer/'.$customer['id'];
         $lineItems = [];
 
         foreach ($lineItemsData as $lineItem) {
@@ -24,7 +25,7 @@ class CreateDraftOrder
         $customerLvl = $customer['lvlFound'];
         $tag = $setting->$customerLvl;
         $draftOrder = [
-            'purchasingEntity' => ['customerId' => $customer['id']],
+            'purchasingEntity' => ['customerId' => $customerId],
             'lineItems' => $lineItems,
             'tags' => 'smart_cart',
             'allowDiscountCodesInCheckout' => true,
