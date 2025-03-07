@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('facebook_customers', function (Blueprint $table) {
+        Schema::create('customer_facebook_accounts', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->unsignedBigInteger('shopify_id');
@@ -25,6 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('facebook_customers');
+        Schema::dropIfExists('customer_facebook_accounts');
     }
 };
