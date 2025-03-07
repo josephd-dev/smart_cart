@@ -119,8 +119,8 @@ class DraftOrderController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
-
-        $productDetails = $shopify->getProduct($request->product_id);
+        $productGid = 'gid://shopify/Product/'.$request->product_id;
+        $productDetails = $shopify->getProduct($productGid);
         $lineItem = [[
             'variantId' => 'gid://shopify/ProductVariant/'.$productDetails['variants'][0]['id'],
             'qty' => 1,
@@ -172,8 +172,6 @@ class DraftOrderController extends Controller
             throw new DraftOrderException('You cannot reserve items');
         }
 
-        \info('Customer Info', [$customer]);
-        \info('Line Items', [$lineItems]);
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
             \info('Adding in existing draft order'.$existingDraftOrder->order_id.' of customer '.$customerId);
@@ -194,7 +192,6 @@ class DraftOrderController extends Controller
             ];
         }
         $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
-        \info('Created draft order'.$draftOrder->order_id.' of customer '.$customerId);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
@@ -319,23 +316,6 @@ class DraftOrderController extends Controller
                 if ($lineItem['applied_discount'] != null) {
                     \info('lineItem in update', [$lineItem]);
                     unset($lineItem['applied_discount']['amountSet']);
-                    // lineItem = [
-                    //     {
-                    //       "variantId": "gid://shopify/ProductVariant/45823003394306",
-                    //       "qty": 1,
-                    //       "name": "*Ordered 1/30* Paparazzi ♥ Planned Polka Dots - White ♥ Bracelet",
-                    //       "applied_discount": {
-                    //         "title": null,
-                    //         "description": null,
-                    //         "value": 5,
-                    //         "valueType": "FIXED_AMOUNT",
-                    //         "amountSet": {
-                    //           "shopMoney": { "amount": "5.0", "currencyCode": "USD" },
-                    //           "presentmentMoney": { "amount": "5.0", "currencyCode": "USD" }
-                    //         }
-                    //       }
-                    //     }
-                    //   ]
 
                     $appliedDiscount = [
                         'description' => '',

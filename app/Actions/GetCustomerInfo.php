@@ -12,7 +12,7 @@ class GetCustomerInfo
     {
         // FIXME: We have started to handle customer webhook, so no need to get here we can also sync in. It will save us time when processing the request.
         $customer = $this->shopify->getCustomerDetails($customerId);
-        $tags = array_map('trim', explode(',', $customer['tags']));
+        $tags = array_map('trim', $customer['tags']);
 
         $lvlFound = null;
         $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
