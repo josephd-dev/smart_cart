@@ -160,16 +160,21 @@ class DraftOrderController extends Controller
 
     private function createOrUpdateDraftOrder(array $lineItems, string $customerId, Client $shopify)
     {
+        $result = $this->checkStockAvailabilitiesOfVariants($lineItems, $customerId, $shopify, false);
+        if (! $result['status']) {
+            return [
+                'error' => true,
+                'message' => $result['message'],
+                'lowStock' => true,
+            ];
+        }
         $customer = $this->getCustomerInfo->execute($customerId);
         if ($customer['lvlFound'] === null) {
             throw new DraftOrderException('You cannot reserve items');
         }
 
-        \info('Customer Info', [$customer]);
-        \info('Line Items', [$lineItems]);
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
-            \info('Adding in existing draft order'.$existingDraftOrder->order_id.' of customer '.$customerId);
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
             $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
@@ -203,6 +208,46 @@ class DraftOrderController extends Controller
         ];
     }
 
+    //FIXME: This function needs to be refactored. Will do it in next PR
+    private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify, bool $calcQtyDifference)
+    {
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->where('status', 'draft')->first();
+        $draftOrder = null;
+        if ($customerDraftOrder) {
+            $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
+        }
+
+        foreach ($lineItems as $lineItem) {
+
+            $variant_id = preg_replace('/\D/', '', $lineItem['variantId']);
+            $shopifyVariant = $shopify->getProductVariant($variant_id);
+            $differenceQty = $lineItem['qty'];
+            if ($draftOrder != null && $calcQtyDifference) {
+                foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
+                    $variantId = preg_replace('/\D/', '', $orderLineItem['node']['variant']['id']);
+                    if ($variantId == $lineItem['variantId']) {
+                        $differenceQty = $lineItem['qty'] - $orderLineItem['node']['quantity'];
+                    }
+                }
+            }
+            // if ($shopifyVariant['inventory_quantity'] < 0) {
+            //     $product = $shopify->getProduct($shopifyVariant['product_id']);
+            //     $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
+            //     ActivityLog::create([
+            //         'performer' => 'customer',
+            //         'verb' => 'add',
+            //         'customer_id' => $customerId,
+            //         'message' => '',
+            //         'order_id' => $activityMessage,
+            //     ]);
+
+            //     return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
+            // }
+        }
+
+        return ['status' => true];
+    }
+
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
         $message = 'Customer '.$customerName.' has reserved the following products: ';
@@ -226,6 +271,14 @@ class DraftOrderController extends Controller
             'lineItems.*.qty' => ['nullable', 'numeric'],
             'lineItems.*.name' => ['required', 'string'],
         ]);
+
+        $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $request->customerId, $shopify, true);
+        if (! $result['status']) {
+            return response()->json([
+                'error' => true,
+                'message' => $result['message'],
+            ]);
+        }
 
         if (empty($request->lineItems)) {
             $deleteOrderIfNoLineItemFound->execute($request->customerId);

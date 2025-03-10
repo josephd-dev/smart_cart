@@ -606,4 +606,11 @@ class Client
 
         return $this->http->post('/graphql.json', compact('query', 'variables'))->json();
     }
+
+    public function getProductVariant(string $variantId): array
+    {
+        $response = $this->http->get("/variants/{$variantId}.json")->json();
+
+        return $response['variant'];
+    }
 }
