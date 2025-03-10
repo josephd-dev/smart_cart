@@ -119,11 +119,13 @@ class DraftOrderController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
-        $productDetails = $shopify->getProduct($request->product_id);
+        $productGid = 'gid://shopify/Product/'.$request->product_id;
+        $productDetails = $shopify->getProduct($productGid);
+      
         $lineItem = [[
-            'variantId' => 'gid://shopify/ProductVariant/'.$productDetails['variants'][0]['id'],
+            'variantId' => $productDetails['variants']['nodes'][0]['id'],
             'qty' => 1,
-            'name' => $productDetails['variants'][0]['title'],
+            'name' => $productDetails['variants']['nodes'][0]['id'],
         ]];
 
         $newDraftOrder = true;
@@ -152,7 +154,7 @@ class DraftOrderController extends Controller
         return response()->json([
             'error' => $result['error'],
             'message' => $message,
-            'image_url' => $productDetails['images'][0]['src'],
+            'image_url' => $productDetails['featuredImage']['url'],
         ]);
     }
 
@@ -173,7 +175,6 @@ class DraftOrderController extends Controller
 
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
-            \info('Adding in existing draft order'.$existingDraftOrder->order_id.' of customer '.$customerId);
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
             $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
@@ -206,6 +207,7 @@ class DraftOrderController extends Controller
         ];
     }
 
+    //FIXME: This function needs to be refactored. Will do it in next PR
     private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify, bool $calcQtyDifference)
     {
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->where('status', 'draft')->first();
@@ -319,7 +321,6 @@ class DraftOrderController extends Controller
                     $appliedDiscount = [
                         'description' => '',
                         'value' => (float) $lineItem['applied_discount']['value'],
-                        // 'amountSet' => $lineItem['applied_discount']['amountSet'],
                         'valueType' => strtoupper($lineItem['applied_discount']['valueType']),
                         'title' => $lineItem['applied_discount']['title'],
                     ];
