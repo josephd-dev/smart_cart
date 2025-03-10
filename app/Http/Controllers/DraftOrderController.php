@@ -119,9 +119,9 @@ class DraftOrderController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
-
         $productGid = 'gid://shopify/Product/'.$request->product_id;
         $productDetails = $shopify->getProduct($productGid);
+      
         $lineItem = [[
             'variantId' => $productDetails['variants']['nodes'][0]['id'],
             'qty' => 1,
@@ -192,7 +192,6 @@ class DraftOrderController extends Controller
             ];
         }
         $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
-        \info('Created draft order'.$draftOrder->order_id.' of customer '.$customerId);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
