@@ -12,7 +12,7 @@ class GenerateMessageForUpdateOrder
     {
         $draftOrder = $this->shopify->getDraftOrder($orderId);
 
-        $message = 'Customer  '.$customerName.'';
+        $message = 'Customer '.$customerName.'';
 
         foreach ($newLineItems as $newlineItem) {
             $lineItemFound = false;
@@ -36,18 +36,18 @@ class GenerateMessageForUpdateOrder
             }
         }
 
-        foreach ($draftOrder['lineItems'] as $prevlineItem) {
+        foreach ($draftOrder['lineItems'] as $prevLineItem) {
             $lineItemFound = false;
-            foreach ($prevlineItem as $prevItem) {
-                foreach ($newLineItems as $newlineItem) {
-                    if ($prevItem['node']['variant']['id'] == $newlineItem['variantId']) {
+            foreach ($prevLineItem as $prevItem) {
+                foreach ($newLineItems as $newLineItem) {
+                    if ($prevItem['node']['variant']['id'] === $newLineItem['variantId']) {
                         $lineItemFound = true;
+                        break;
                     }
                 }
-            }
-
-            if (! $lineItemFound) {
-                $message .= ' removed product '.$prevlineItem['title'].' from their reserved products.';
+                if (! $lineItemFound) {
+                    $message .= ' removed product '.$prevItem['node']['variant']['title'].' from their reserved products.';
+                }
             }
         }
 
