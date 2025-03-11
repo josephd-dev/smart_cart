@@ -29,7 +29,8 @@ class DraftOrderController extends Controller
 
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
+        $customerGid = 'gid://shopify/Customer/'.$customerId;
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', $customerGid)
             ->where('status', 'draft')
             ->first();
 
@@ -86,6 +87,7 @@ class DraftOrderController extends Controller
             'lineItems' => ['required', 'array'],
             'lineItems.*.variantId' => ['required'],
             'lineItems.*.name' => ['required', 'string'],
+            'lineItems.*.product_name' => ['nullable', 'string'],
             'lineItems.*.qty' => ['required', 'numeric'],
         ]);
 
@@ -115,17 +117,17 @@ class DraftOrderController extends Controller
 
     public function reservedProductFromFacebook(FacebookCustomer $facebookCustomer, Request $request, Client $shopify)
     {
-        \logger()->debug('Product reserve request', $request->all());
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
         $productGid = 'gid://shopify/Product/'.$request->product_id;
         $productDetails = $shopify->getProduct($productGid);
-      
+
         $lineItem = [[
             'variantId' => $productDetails['variants']['nodes'][0]['id'],
             'qty' => 1,
-            'name' => $productDetails['variants']['nodes'][0]['id'],
+            'name' => $productDetails['variants']['nodes'][0]['title'],
+            'product_name' => $productDetails['title'],
         ]];
 
         $newDraftOrder = true;
@@ -252,8 +254,8 @@ class DraftOrderController extends Controller
         $message = 'Customer '.$customerName.' has reserved the following products: ';
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
-
-            $itemDetails[] = $lineItem['name'] ?? 'Default title'.' (Qty: '.$lineItem['qty'].')';
+            $lineItem['product_name'] = $lineItem['product_name'] ?? 'Product Name';
+            $itemDetails[] = $lineItem['name'] === 'Default Title' ? $lineItem['product_name'] : $lineItem['name'].' (Qty: '.$lineItem['qty'].')';
         }
 
         $message .= implode('<br/> ', $itemDetails);
@@ -269,6 +271,7 @@ class DraftOrderController extends Controller
             'lineItems.*.variantId' => ['nullable'],
             'lineItems.*.qty' => ['nullable', 'numeric'],
             'lineItems.*.name' => ['required', 'string'],
+            'lineItems.*.product_name' => ['nullable', 'string'],
         ]);
 
         $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $request->customerId, $shopify, true);
@@ -297,7 +300,7 @@ class DraftOrderController extends Controller
             ]);
         }
 
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $request->customerId)
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $request->customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$request->customerId)
             ->where('status', 'draft')
             ->first();
         if (! $customerDraftOrder) {
@@ -315,7 +318,6 @@ class DraftOrderController extends Controller
             $lineItems = $request->lineItems;
             foreach ($lineItems as $index => $lineItem) {
                 if ($lineItem['applied_discount'] != null) {
-                    \info('lineItem in update', [$lineItem]);
                     unset($lineItem['applied_discount']['amountSet']);
 
                     $appliedDiscount = [

@@ -26,7 +26,6 @@ class GenerateMessageForUpdateOrder
                         if ($qtyDifference < 0) {
                             $message .= ' decrease the quantity of '.$newlineItem['name'].' in their reserved products.';
                         }
-    
                         $lineItemFound = true;
                     }
                 }
