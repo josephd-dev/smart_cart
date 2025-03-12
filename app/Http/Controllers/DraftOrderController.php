@@ -24,7 +24,8 @@ class DraftOrderController extends Controller
         private CreateDraftOrder $createDraftOrder,
         private UpdateDraftOrder $updateDraftOrder,
         private FetchDraftOrder $fetchDraftOrder,
-        private GetCustomerInfo $getCustomerInfo
+        private GetCustomerInfo $getCustomerInfo,
+        private GenerateMessageForUpdateOrder $generateMessageForUpdateOrder
     ) {}
 
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
@@ -212,7 +213,7 @@ class DraftOrderController extends Controller
     //FIXME: This function needs to be refactored. Will do it in next PR
     private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify, bool $calcQtyDifference)
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->where('status', 'draft')->first();
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId)->where('status', 'draft')->first();
         $draftOrder = null;
         if ($customerDraftOrder) {
             $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
@@ -265,7 +266,7 @@ class DraftOrderController extends Controller
 
     public function update(Request $request, Client $shopify, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound, GetCustomerInfo $getCustomerInfo)
     {
-        $request->validate([
+        $validated = $request->validate([
             'customerId' => ['required'],
             'lineItems' => ['nullable', 'array'],
             'lineItems.*.variantId' => ['nullable'],
@@ -274,16 +275,10 @@ class DraftOrderController extends Controller
             'lineItems.*.product_name' => ['nullable', 'string'],
         ]);
 
-        // $result = $this->checkStockAvailabilitiesOfVariants($request->lineItems, $request->customerId, $shopify, true);
-        // if (! $result['status']) {
-        //     return response()->json([
-        //         'error' => true,
-        //         'message' => $result['message'],
-        //     ]);
-        // }
-
+        $customerId = $validated['customerId'];
+        $lineItems = $validated['lineItems'];
         if (empty($request->lineItems)) {
-            $deleteOrderIfNoLineItemFound->execute($request->customerId);
+            $deleteOrderIfNoLineItemFound->execute($customerId);
 
             return response()->json([
                 'error' => false,
@@ -291,8 +286,7 @@ class DraftOrderController extends Controller
             ]);
         }
 
-        $customer = $getCustomerInfo->execute($request->customerId);
-
+        $customer = $getCustomerInfo->execute($customerId);
         if ($customer['lvlFound'] == null) {
             return response()->json([
                 'error' => true,
@@ -300,37 +294,55 @@ class DraftOrderController extends Controller
             ]);
         }
 
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $request->customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$request->customerId)
-            ->where('status', 'draft')
-            ->first();
+        $customerDraftOrder = DraftOrder::where(function ($query) use ($customerId) {
+            $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId);
+        })->where('status', 'draft')->first();
+
+        if ($customerDraftOrder) {
+            $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
+
+            foreach ($lineItems as $lineItem) {
+                foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
+                    if ($lineItem['variantId'] == $orderLineItem['node']['variant']['id']) {
+                        $currentQuantity = $orderLineItem['node']['quantity'];
+                        $availableQuantity = $orderLineItem['node']['variant']['inventoryQuantity'];
+                        $newQuantity = $lineItem['qty'];
+
+                        if ($newQuantity > $currentQuantity && $availableQuantity <= 0) {
+                            $productTitle = $orderLineItem['node']['title'];
+
+                            return response()->json([
+                                'error' => true,
+                                'message' => 'Product '.$productTitle.' is out of stock',
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+        foreach ($lineItems as $index => $lineItem) {
+            if ($lineItem['applied_discount'] != null) {
+                unset($lineItem['applied_discount']['amountSet']);
+
+                $appliedDiscount = [
+                    'description' => '',
+                    'value' => (float) $lineItem['applied_discount']['value'],
+                    'valueType' => strtoupper($lineItem['applied_discount']['valueType']),
+                    'title' => $lineItem['applied_discount']['title'],
+                ];
+                $lineItems[$index]['applied_discount'] = $appliedDiscount;
+            }
+        }
         if (! $customerDraftOrder) {
-            $createDraftOrder = app(CreateDraftOrder::class);
-            $createDraftOrder->execute($request->lineItems, $customer);
+            $this->createDraftOrder->execute($lineItems, $customer);
 
             return response()->json([
                 'error' => false,
                 'message' => 'Draft Order created successfully',
             ]);
         } else {
-            $updateDraftOrder = app(UpdateDraftOrder::class);
-            $generateMessageForUpdateOrder = app(GenerateMessageForUpdateOrder::class);
-
-            $lineItems = $request->lineItems;
-            foreach ($lineItems as $index => $lineItem) {
-                if ($lineItem['applied_discount'] != null) {
-                    unset($lineItem['applied_discount']['amountSet']);
-
-                    $appliedDiscount = [
-                        'description' => '',
-                        'value' => (float) $lineItem['applied_discount']['value'],
-                        'valueType' => strtoupper($lineItem['applied_discount']['valueType']),
-                        'title' => $lineItem['applied_discount']['title'],
-                    ];
-                    $lineItems[$index]['applied_discount'] = $appliedDiscount;
-                }
-            }
-            $updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
-            $message = $generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
+            $this->updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
+            $message = $this->generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
 
             ActivityLog::create([
                 'performer' => 'customer',
