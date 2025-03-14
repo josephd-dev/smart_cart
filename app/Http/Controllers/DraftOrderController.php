@@ -253,7 +253,7 @@ class DraftOrderController extends Controller
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
             $lineItem['product_name'] = $lineItem['product_name'] ?? 'Product Name';
-            $itemDetails[] = $lineItem['title'] === 'Default Title' ? $lineItem['product_name'] : $lineItem['title'].' (Qty: '.$lineItem['qty'].')';
+            $itemDetails[] = $lineItem['name'] === 'Default Title' ? $lineItem['product_name'] : $lineItem['name'].' (Qty: '.$lineItem['qty'].')';
         }
 
         $message .= implode('<br/> ', $itemDetails);
