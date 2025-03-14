@@ -20,7 +20,7 @@ class UpdateDraftOrder
             $lineItems[] = [
                 'variantId' => $lineItem['variantId'],
                 'quantity' => $lineItem['qty'],
-                'appliedDiscount' => $lineItem['applied_discount'],
+                'appliedDiscount' => $lineItem['applied_discount'] ?? null,
             ];
         }
 
