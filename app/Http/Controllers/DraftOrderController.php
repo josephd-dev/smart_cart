@@ -132,9 +132,7 @@ class DraftOrderController extends Controller
         ]];
 
         $newDraftOrder = true;
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)
-            ->where('status', 'draft')
-            ->exists();
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$facebookCustomer->shopify_id)->where('status', 'draft')->first();
 
         if ($customerDraftOrder) {
             $newDraftOrder = false;
