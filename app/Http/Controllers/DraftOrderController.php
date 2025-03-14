@@ -321,7 +321,7 @@ class DraftOrderController extends Controller
             }
         }
         foreach ($lineItems as $index => $lineItem) {
-            if ($lineItem['applied_discount'] != null) {
+            if (isset($lineItem['applied_discount']) && $lineItem['applied_discount'] != null) {
                 unset($lineItem['applied_discount']['amountSet']);
 
                 $appliedDiscount = [
