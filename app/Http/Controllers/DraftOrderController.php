@@ -229,7 +229,8 @@ class DraftOrderController extends Controller
                 }
             }
             if ($shopifyVariant['inventory_quantity'] <= 0) {
-                $product = $shopify->getProduct($shopifyVariant['product_id']);
+                $productGid = 'gid://shopify/Product/'.$shopifyVariant['product_id'];
+                $product = $shopify->getProduct($productGid);
                 $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
                 ActivityLog::create([
                     'performer' => 'customer',
@@ -252,7 +253,7 @@ class DraftOrderController extends Controller
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
             $lineItem['product_name'] = $lineItem['product_name'] ?? 'Product Name';
-            $itemDetails[] = $lineItem['name'] === 'Default Title' ? $lineItem['product_name'] : $lineItem['name'].' (Qty: '.$lineItem['qty'].')';
+            $itemDetails[] = $lineItem['title'] === 'Default Title' ? $lineItem['product_name'] : $lineItem['title'].' (Qty: '.$lineItem['qty'].')';
         }
 
         $message .= implode('<br/> ', $itemDetails);
