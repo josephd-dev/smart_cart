@@ -30,9 +30,12 @@ class DraftOrderController extends Controller
 
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
-        $customerGid = 'gid://shopify/Customer/'.$customerId;
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', $customerGid)
-            ->where('status', 'draft')
+        $customerGid = 'gid://shopify/Customer/' . $customerId;
+        $customerDraftOrder = DraftOrder::where('status', 'draft')
+            ->where(function ($query) use ($customerId, $customerGid) {
+                $query->where('customer_shopify_id', $customerId)
+                    ->orWhere('customer_shopify_id', $customerGid);
+            })
             ->first();
 
         if (! $customerDraftOrder) {
@@ -121,7 +124,7 @@ class DraftOrderController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
-        $productGid = 'gid://shopify/Product/'.$request->product_id;
+        $productGid = 'gid://shopify/Product/' . $request->product_id;
         $productDetails = $shopify->getProduct($productGid);
         $lineItem = [[
             'variantId' => $productDetails['variants']['nodes'][0]['id'],
@@ -132,7 +135,7 @@ class DraftOrderController extends Controller
         \info('lineItem to reserve', [$lineItem]);
 
         $newDraftOrder = true;
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$facebookCustomer->shopify_id)->where('status', 'draft')->first();
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $facebookCustomer->shopify_id)->where('status', 'draft')->first();
         if ($customerDraftOrder) {
             $newDraftOrder = false;
         }
@@ -198,7 +201,7 @@ class DraftOrderController extends Controller
             ];
         }
         $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
-        \info('Created draft order'.$draftOrder->order_id.' of customer '.$customerId);
+        \info('Created draft order' . $draftOrder->order_id . ' of customer ' . $customerId);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
@@ -217,7 +220,7 @@ class DraftOrderController extends Controller
     //FIXME: This function needs to be refactored. Will do it in next PR
     private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify, bool $calcQtyDifference)
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId)->where('status', 'draft')->first();
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $customerId)->where('status', 'draft')->first();
         $draftOrder = null;
         if ($customerDraftOrder) {
             $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
@@ -236,9 +239,9 @@ class DraftOrderController extends Controller
                 }
             }
             if ($shopifyVariant['inventory_quantity'] <= 0) {
-                $productGid = 'gid://shopify/Product/'.$shopifyVariant['product_id'];
+                $productGid = 'gid://shopify/Product/' . $shopifyVariant['product_id'];
                 $product = $shopify->getProduct($productGid);
-                $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
+                $activityMessage = 'Customer want to add product ' . $product['title'] . ' quantity ' . $differenceQty . ' but has available stock quantity ' . $shopifyVariant['inventory_quantity'];
                 ActivityLog::create([
                     'performer' => 'customer',
                     'verb' => 'add',
@@ -247,7 +250,7 @@ class DraftOrderController extends Controller
                     'order_id' => $activityMessage,
                 ]);
 
-                return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
+                return ['status' => false, 'message' => 'Product ' . $product['title'] . ' has available stock quantity ' . $shopifyVariant['inventory_quantity']];
             }
         }
 
@@ -256,7 +259,7 @@ class DraftOrderController extends Controller
 
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
-        $message = 'Customer '.$customerName.' has reserved the following products: ';
+        $message = 'Customer ' . $customerName . ' has reserved the following products: ';
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
             $lineItem['product_name'] = $lineItem['product_name'] ?? 'Product Name';
@@ -300,7 +303,7 @@ class DraftOrderController extends Controller
         }
 
         $customerDraftOrder = DraftOrder::where(function ($query) use ($customerId) {
-            $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId);
+            $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $customerId);
         })->where('status', 'draft')->first();
 
         if ($customerDraftOrder) {
@@ -318,7 +321,7 @@ class DraftOrderController extends Controller
 
                             return response()->json([
                                 'error' => true,
-                                'message' => 'Product '.$productTitle.' is out of stock',
+                                'message' => 'Product ' . $productTitle . ' is out of stock',
                             ]);
                         }
                     }
