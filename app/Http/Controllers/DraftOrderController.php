@@ -122,7 +122,6 @@ class DraftOrderController extends Controller
             'product_id' => ['required', 'int'],
         ]);
         $productGid = 'gid://shopify/Product/'.$request->product_id;
-
         $productDetails = $shopify->getProduct($productGid);
         $lineItem = [[
             'variantId' => $productDetails['variants']['nodes'][0]['id'],
@@ -130,12 +129,15 @@ class DraftOrderController extends Controller
             'name' => $productDetails['variants']['nodes'][0]['title'],
             'product_name' => $productDetails['title'],
         ]];
+        \info('lineItem to reserve', [$lineItem]);
 
         $newDraftOrder = true;
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$facebookCustomer->shopify_id)->where('status', 'draft')->first();
         if ($customerDraftOrder) {
             $newDraftOrder = false;
         }
+        \info('newDraftOrder', [$newDraftOrder]);
+        \info('customerDraftOrder', [$customerDraftOrder]);
 
         $result = $this->createOrUpdateDraftOrder($lineItem, (string) $facebookCustomer->shopify_id, $shopify);
 
@@ -150,11 +152,13 @@ class DraftOrderController extends Controller
         if ($newDraftOrder) {
             $message .= 'And your invoice has been started.';
         }
+        \info('returning message', [$message]);
 
         return response()->json([
             'error' => $result['error'],
             'message' => $message,
             'image_url' => $productDetails['featuredImage']['url'],
+
         ]);
     }
 
@@ -173,6 +177,8 @@ class DraftOrderController extends Controller
             throw new DraftOrderException('You cannot reserve items');
         }
 
+        \info('Customer Info', [$customer]);
+        \info('Line Items', [$lineItems]);
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
@@ -192,6 +198,7 @@ class DraftOrderController extends Controller
             ];
         }
         $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
+        \info('Created draft order'.$draftOrder->order_id.' of customer '.$customerId);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
