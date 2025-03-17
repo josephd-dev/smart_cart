@@ -34,7 +34,8 @@ Route::middleware([
 ])->group(function () {
     Route::get('/dashboard', function () {
         $activityLogs = ActivityLog::where('created_at', '>=', now()->subDays(30))->latest()->paginate(10);
+        $storeName = config('services.shopify.store_name');
 
-        return view('dashboard', compact('activityLogs'));
+        return view('dashboard', compact('activityLogs', 'storeName'));
     })->name('dashboard');
 });

@@ -2,9 +2,9 @@
 
 namespace App\Actions;
 
-use App\Clients\Shopify\Client;
-use App\Models\ActivityLog;
 use App\Models\DraftOrder;
+use App\Models\ActivityLog;
+use App\Clients\Shopify\Client;
 
 class DeleteOrderIfNoLineItemFound
 {
@@ -12,7 +12,8 @@ class DeleteOrderIfNoLineItemFound
 
     public function execute(string $customerId): void
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
+        $customerGid = 'gid://shopify/Customer/'.$customerId;
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', $customerGid)
             ->where('status', 'draft')
             ->first();
 

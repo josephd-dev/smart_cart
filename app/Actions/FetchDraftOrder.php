@@ -2,9 +2,9 @@
 
 namespace App\Actions;
 
+use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
 use App\Exceptions\DraftOrderException;
-use App\Models\DraftOrder;
 
 class FetchDraftOrder
 {
@@ -15,7 +15,8 @@ class FetchDraftOrder
      */
     public function execute(string $customerId): ?DraftOrder
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)
+        $gid = "gid://shopify/Customer/{$customerId}";
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', $gid)
             ->where('status', 'draft')
             ->first();
 

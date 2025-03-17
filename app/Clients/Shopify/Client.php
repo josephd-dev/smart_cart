@@ -3,12 +3,15 @@
 namespace App\Clients\Shopify;
 
 use Iterator;
+
+use function config;
+
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\PendingRequest;
 
 class Client
 {
-    private string $version = '2024-10';
+    private string $version = '2025-01';
 
     private PendingRequest $http;
 
@@ -32,36 +35,72 @@ class Client
             ->baseUrl($baseUrl);
     }
 
-    public function storeInfo(): array
-    {
-        return $this->http->get('/shop.json')->json('shop');
-    }
-
     public function getCustomerDetails(string $customerId): array
     {
-        return $this->http->get("/customers/{$customerId}.json")->json('customer');
+        $query = '
+        query getCustomer($id: ID!) {
+            customer(id: $id) {
+                id
+                firstName
+                lastName
+                email
+                phone
+                numberOfOrders
+                amountSpent {
+                    amount
+                    currencyCode
+                }
+                createdAt
+                updatedAt
+                note
+                verifiedEmail
+                validEmailAddress
+                tags
+                lifetimeDuration
+                defaultAddress {
+                    formattedArea
+                    address1
+                }
+                addresses {
+                    address1
+                }
+                image {
+                    src
+                }
+                canDelete
+            }
+        }';
+        $variables = [
+            'id' => "gid://shopify/Customer/{$customerId}",
+        ];
+
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.customer');
     }
 
-    public function updateCustomer(string $customerId, array $payload): array
+    public function getProduct(string $productId): array
     {
-        return $this->http->put("/customers/{$customerId}.json", $payload)->json('customer');
-    }
+        $query = '
+          query GetProduct($id: ID!) {
+            product(id: $id) {
+                id
+                title
+                featuredImage {
+                    url
+                }
+                variants(first: 10) {
+                    nodes {
+                        id
+                        title
+                    }
+                }
+            }
+        }
+        ';
+        $variables = [
+            'id' => $productId,
+        ];
 
-    public function getProduct(int $productId): array
-    {
-        return $this->http->get("/products/{$productId}.json")->json('product');
-    }
-
-    public function getProductVariant(string $variantId): array
-    {
-        $response = $this->http->get("/variants/{$variantId}.json")->json();
-
-        return $response['variant'];
-    }
-
-    public function getMultipleProduct(string $productIds): array
-    {
-        return $this->http->get("/products.json?ids={$productIds}")->json('products');
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.product');
     }
 
     public function getDraftOrder(string $orderId): ?array
@@ -401,9 +440,7 @@ class Client
             'id' => $orderId,
             'input' => $draftOrder,
         ];
-        \info('updateDraftOrder variables', [$variables]);
-        $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
-        \info('updateDraftOrder response', [$response]);
+        $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.draftOrderUpdate');
 
         return $response;
     }
@@ -566,5 +603,12 @@ class Client
         ];
 
         return $this->http->post('/graphql.json', compact('query', 'variables'))->json();
+    }
+
+    public function getProductVariant(string $variantId): array
+    {
+        $response = $this->http->get("/variants/{$variantId}.json")->json();
+
+        return $response['variant'];
     }
 }
