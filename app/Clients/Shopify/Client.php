@@ -25,13 +25,6 @@ class Client
         $this->http = Http::withHeaders([
             'X-Shopify-Access-Token' => $accessToken,
         ])->acceptJson()
-            ->beforeSending(function ($request) {
-                \info('Shopify API Request', [
-                    'method' => $request->method(),
-                    'url' => $request->url(),
-                    'timestamp' => now()->toDateTimeString(),
-                ]);
-            })
             ->baseUrl($baseUrl);
     }
 
@@ -533,7 +526,7 @@ class Client
 
     public function getCustomerMetafields(int $customerId, array $params = []): array
     {
-        return $this->http->get("/customers/{$customerId}/metafields.json".($params ? '?'.\http_build_query($params) : ''))->json('metafields');
+        return $this->http->get("/customers/{$customerId}/metafields.json" . ($params ? '?' . \http_build_query($params) : ''))->json('metafields');
     }
 
     public function deleteSubscription(string $id): bool

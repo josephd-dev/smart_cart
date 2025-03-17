@@ -96,8 +96,9 @@ class DraftOrderController extends Controller
         ]);
 
         try {
+            \info('Creating draft order', [$request->lineItems, $request->customerId]);
             $result = $this->createOrUpdateDraftOrder($request->lineItems, $request->customerId, $shopify);
-
+            \info('Draft order created', [$result]);
             return response()->json([
                 'error' => $result['error'],
                 'message' => $result['message'],
@@ -168,6 +169,7 @@ class DraftOrderController extends Controller
     private function createOrUpdateDraftOrder(array $lineItems, string $customerId, Client $shopify)
     {
         $result = $this->checkStockAvailabilitiesOfVariants($lineItems, $customerId, $shopify, false);
+        \info('stock availabilities', [$result]);
         if (! $result['status']) {
             return [
                 'error' => true,
@@ -185,6 +187,7 @@ class DraftOrderController extends Controller
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
+            \info('Line Items after merge', [$lineItems]);
             $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder);
             $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
             ActivityLog::create([
