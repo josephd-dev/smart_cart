@@ -410,7 +410,7 @@ class Client
         $variables = [
             'input' => $draftOrder,
         ];
-
+        \info("CreateDraftOrder variables", $variables);
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
     }
 
@@ -433,6 +433,7 @@ class Client
             'id' => $orderId,
             'input' => $draftOrder,
         ];
+        \info("UpdateDraftOrder variables", $variables);
         $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.draftOrderUpdate');
         \info("UpdateDraftOrder response", $response);
         return $response;

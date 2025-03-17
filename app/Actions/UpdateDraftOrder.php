@@ -31,6 +31,7 @@ class UpdateDraftOrder
         $draftOrder = [
             'lineItems' => $lineItems,
             'allowDiscountCodesInCheckout' => true,
+            'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
         ];
         \info("UpdateDraftOrder draftOrder", $draftOrder);
         $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
