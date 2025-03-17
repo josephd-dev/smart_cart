@@ -434,7 +434,7 @@ class Client
             'input' => $draftOrder,
         ];
         $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.draftOrderUpdate');
-
+        \info("UpdateDraftOrder response", $response);
         return $response;
     }
 

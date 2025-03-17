@@ -23,6 +23,7 @@ class UpdateDraftOrder
                 'appliedDiscount' => $lineItem['applied_discount'] ?? null,
             ];
         }
+        \info("UpdateDraftOrder lineItems", $lineItems);
 
         $setting = Setting::first();
         $customerLvl = $customer['lvlFound'];
@@ -31,6 +32,7 @@ class UpdateDraftOrder
             'lineItems' => $lineItems,
             'allowDiscountCodesInCheckout' => true,
         ];
+        \info("UpdateDraftOrder draftOrder", $draftOrder);
         $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
     }
 }

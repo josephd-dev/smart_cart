@@ -372,49 +372,66 @@ class DraftOrderController extends Controller
 
     private function getAndMergePreviousDraftOrderLineItems(array $lineItems, string $orderId, Client $shopify)
     {
+        \info('===== getAndMergePreviousDraftOrderLineItems =====');
         $draftOrder = $shopify->getDraftOrder($orderId);
-        foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
-            if ($lineItem['node']['appliedDiscount'] != null) {
-                $appliedDiscount = [
+        \info('CURRENT Draft order', [$draftOrder]);
+
+        // Flatten nested arrays if present
+        $flattenedLineItems = [];
+        foreach ($lineItems as $item) {
+            if (is_array($item) && isset($item[0]) && is_array($item[0])) {
+                $flattenedLineItems = array_merge($flattenedLineItems, $item);
+            } else {
+                $flattenedLineItems[] = $item;
+            }
+        }
+
+        // Initialize merged items array
+        $mergedLineItems = [];
+
+        // First add existing draft order items
+        foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
+            $variantId = $orderLineItem['node']['variant']['id'];
+            $mergedLineItems[$variantId] = [
+                'variantId' => $variantId,
+                'qty' => $orderLineItem['node']['quantity'],
+                'name' => $orderLineItem['node']['name'],
+                'price' => $orderLineItem['node']['variant']['price'],
+                'applied_discount' => null
+            ];
+
+            if ($orderLineItem['node']['appliedDiscount'] != null) {
+                $mergedLineItems[$variantId]['applied_discount'] = [
                     'description' => '',
-                    'value' => (float) $lineItem['node']['appliedDiscount']['value'],
-                    // 'amountSet' => $lineItem['node']['appliedDiscount']['amountSet'],
-                    'valueType' => strtoupper($lineItem['node']['appliedDiscount']['valueType']),
-                    'title' => $lineItem['node']['appliedDiscount']['title'],
+                    'value' => (float) $orderLineItem['node']['appliedDiscount']['value'],
+                    'valueType' => strtoupper($orderLineItem['node']['appliedDiscount']['valueType']),
+                    'title' => $orderLineItem['node']['appliedDiscount']['title'],
                 ];
             }
-
-            $lineItems[] = [
-                'variantId' => $lineItem['node']['variant']['id'],
-                'qty' => $lineItem['node']['quantity'],
-                'appliedDiscount' => $appliedDiscount ?? null,
-                'price' => $lineItem['node']['variant']['price'],
-            ];
         }
-        $mergedLineItems = [];
-        foreach ($lineItems as $item) {
-            $variantId = $item['variantId'];
-            $qty = $item['qty'];
-            if (isset($mergedLineItems[$variantId])) {
-                $mergedLineItems[$variantId]['qty'] += $qty;
-                if ($item['appliedDiscount'] != null) {
-                    $discountData = $item['appliedDiscount'];
-                    if ($discountData['valueType'] == 'PERCENTAGE') {
-                        $discountData['amount'] = (($item['price'] * $discountData['value']) / 100) * $mergedLineItems[$variantId]['qty'];
-                    } else {
-                        $discountData['amount'] = $discountData['value'] * $mergedLineItems[$variantId]['qty'];
-                    }
 
-                    $mergedLineItems[$variantId]['appliedDiscount'] = $discountData;
+        // Then merge with new line items
+        foreach ($flattenedLineItems as $newItem) {
+            $variantId = $newItem['variantId'];
+            if (isset($mergedLineItems[$variantId])) {
+                // Update existing item
+                $mergedLineItems[$variantId]['qty'] += $newItem['qty'];
+                if (isset($newItem['applied_discount'])) {
+                    $mergedLineItems[$variantId]['applied_discount'] = $newItem['applied_discount'];
                 }
             } else {
-                $mergedLineItems[$variantId]['qty'] = $qty;
-                $mergedLineItems[$variantId]['appliedDiscount'] = $item['appliedDiscount'] ?? null;
+                // Add new item
+                $mergedLineItems[$variantId] = [
+                    'variantId' => $variantId,
+                    'qty' => $newItem['qty'],
+                    'name' => $newItem['name'],
+                    'price' => $newItem['price'] ?? null,
+                    'applied_discount' => $newItem['applied_discount'] ?? null
+                ];
             }
         }
 
-        return array_map(function ($variantId, $mergedLineItems) {
-            return ['variantId' => $variantId, 'qty' => $mergedLineItems['qty'], 'applied_discount' => $mergedLineItems['appliedDiscount']];
-        }, array_keys($mergedLineItems), $mergedLineItems);
+        \info('Merged line items', [array_values($mergedLineItems)]);
+        return array_values($mergedLineItems);
     }
 }
