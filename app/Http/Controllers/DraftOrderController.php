@@ -30,9 +30,12 @@ class DraftOrderController extends Controller
 
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
-        $customerGid = 'gid://shopify/Customer/'.$customerId;
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', $customerGid)
-            ->where('status', 'draft')
+        $customerGid = 'gid://shopify/Customer/' . $customerId;
+        $customerDraftOrder = DraftOrder::where('status', 'draft')
+            ->where(function ($query) use ($customerId, $customerGid) {
+                $query->where('customer_shopify_id', $customerId)
+                    ->orWhere('customer_shopify_id', $customerGid);
+            })
             ->first();
 
         if (! $customerDraftOrder) {
@@ -94,7 +97,6 @@ class DraftOrderController extends Controller
 
         try {
             $result = $this->createOrUpdateDraftOrder($request->lineItems, $request->customerId, $shopify);
-
             return response()->json([
                 'error' => $result['error'],
                 'message' => $result['message'],
@@ -121,7 +123,7 @@ class DraftOrderController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
-        $productGid = 'gid://shopify/Product/'.$request->product_id;
+        $productGid = 'gid://shopify/Product/' . $request->product_id;
         $productDetails = $shopify->getProduct($productGid);
         $lineItem = [[
             'variantId' => $productDetails['variants']['nodes'][0]['id'],
@@ -129,16 +131,12 @@ class DraftOrderController extends Controller
             'name' => $productDetails['variants']['nodes'][0]['title'],
             'product_name' => $productDetails['title'],
         ]];
-        \info('lineItem to reserve', [$lineItem]);
 
         $newDraftOrder = true;
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$facebookCustomer->shopify_id)->where('status', 'draft')->first();
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $facebookCustomer->shopify_id)->where('status', 'draft')->first();
         if ($customerDraftOrder) {
             $newDraftOrder = false;
         }
-        \info('newDraftOrder', [$newDraftOrder]);
-        \info('customerDraftOrder', [$customerDraftOrder]);
-
         $result = $this->createOrUpdateDraftOrder($lineItem, (string) $facebookCustomer->shopify_id, $shopify);
 
         if (isset($result['lowStock'])) {
@@ -177,8 +175,6 @@ class DraftOrderController extends Controller
             throw new DraftOrderException('You cannot reserve items');
         }
 
-        \info('Customer Info', [$customer]);
-        \info('Line Items', [$lineItems]);
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
@@ -198,7 +194,6 @@ class DraftOrderController extends Controller
             ];
         }
         $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
-        \info('Created draft order'.$draftOrder->order_id.' of customer '.$customerId);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
@@ -217,7 +212,7 @@ class DraftOrderController extends Controller
     //FIXME: This function needs to be refactored. Will do it in next PR
     private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify, bool $calcQtyDifference)
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId)->where('status', 'draft')->first();
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $customerId)->where('status', 'draft')->first();
         $draftOrder = null;
         if ($customerDraftOrder) {
             $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
@@ -236,9 +231,9 @@ class DraftOrderController extends Controller
                 }
             }
             if ($shopifyVariant['inventory_quantity'] <= 0) {
-                $productGid = 'gid://shopify/Product/'.$shopifyVariant['product_id'];
+                $productGid = 'gid://shopify/Product/' . $shopifyVariant['product_id'];
                 $product = $shopify->getProduct($productGid);
-                $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$shopifyVariant['inventory_quantity'];
+                $activityMessage = 'Customer want to add product ' . $product['title'] . ' quantity ' . $differenceQty . ' but has available stock quantity ' . $shopifyVariant['inventory_quantity'];
                 ActivityLog::create([
                     'performer' => 'customer',
                     'verb' => 'add',
@@ -247,7 +242,7 @@ class DraftOrderController extends Controller
                     'order_id' => $activityMessage,
                 ]);
 
-                return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$shopifyVariant['inventory_quantity']];
+                return ['status' => false, 'message' => 'Product ' . $product['title'] . ' has available stock quantity ' . $shopifyVariant['inventory_quantity']];
             }
         }
 
@@ -256,7 +251,7 @@ class DraftOrderController extends Controller
 
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
-        $message = 'Customer '.$customerName.' has reserved the following products: ';
+        $message = 'Customer ' . $customerName . ' has reserved the following products: ';
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
             $lineItem['product_name'] = $lineItem['product_name'] ?? 'Product Name';
@@ -300,7 +295,7 @@ class DraftOrderController extends Controller
         }
 
         $customerDraftOrder = DraftOrder::where(function ($query) use ($customerId) {
-            $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId);
+            $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $customerId);
         })->where('status', 'draft')->first();
 
         if ($customerDraftOrder) {
@@ -318,7 +313,7 @@ class DraftOrderController extends Controller
 
                             return response()->json([
                                 'error' => true,
-                                'message' => 'Product '.$productTitle.' is out of stock',
+                                'message' => 'Product ' . $productTitle . ' is out of stock',
                             ]);
                         }
                     }
@@ -367,48 +362,62 @@ class DraftOrderController extends Controller
     private function getAndMergePreviousDraftOrderLineItems(array $lineItems, string $orderId, Client $shopify)
     {
         $draftOrder = $shopify->getDraftOrder($orderId);
-        foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
-            if ($lineItem['node']['appliedDiscount'] != null) {
-                $appliedDiscount = [
+
+        // Flatten nested arrays if present
+        $flattenedLineItems = [];
+        foreach ($lineItems as $item) {
+            if (is_array($item) && isset($item[0]) && is_array($item[0])) {
+                $flattenedLineItems = array_merge($flattenedLineItems, $item);
+            } else {
+                $flattenedLineItems[] = $item;
+            }
+        }
+
+        // Initialize merged items array
+        $mergedLineItems = [];
+
+        // First add existing draft order items
+        foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
+            $variantId = $orderLineItem['node']['variant']['id'];
+            $mergedLineItems[$variantId] = [
+                'variantId' => $variantId,
+                'qty' => $orderLineItem['node']['quantity'],
+                'name' => $orderLineItem['node']['name'],
+                'price' => $orderLineItem['node']['variant']['price'],
+                'applied_discount' => null
+            ];
+
+            if ($orderLineItem['node']['appliedDiscount'] != null) {
+                $mergedLineItems[$variantId]['applied_discount'] = [
                     'description' => '',
-                    'value' => (float) $lineItem['node']['appliedDiscount']['value'],
-                    // 'amountSet' => $lineItem['node']['appliedDiscount']['amountSet'],
-                    'valueType' => strtoupper($lineItem['node']['appliedDiscount']['valueType']),
-                    'title' => $lineItem['node']['appliedDiscount']['title'],
+                    'value' => (float) $orderLineItem['node']['appliedDiscount']['value'],
+                    'valueType' => strtoupper($orderLineItem['node']['appliedDiscount']['valueType']),
+                    'title' => $orderLineItem['node']['appliedDiscount']['title'],
                 ];
             }
-
-            $lineItems[] = [
-                'variantId' => $lineItem['node']['variant']['id'],
-                'qty' => $lineItem['node']['quantity'],
-                'appliedDiscount' => $appliedDiscount ?? null,
-                'price' => $lineItem['node']['variant']['price'],
-            ];
         }
-        $mergedLineItems = [];
-        foreach ($lineItems as $item) {
-            $variantId = $item['variantId'];
-            $qty = $item['qty'];
-            if (isset($mergedLineItems[$variantId])) {
-                $mergedLineItems[$variantId]['qty'] += $qty;
-                if ($item['appliedDiscount'] != null) {
-                    $discountData = $item['appliedDiscount'];
-                    if ($discountData['valueType'] == 'PERCENTAGE') {
-                        $discountData['amount'] = (($item['price'] * $discountData['value']) / 100) * $mergedLineItems[$variantId]['qty'];
-                    } else {
-                        $discountData['amount'] = $discountData['value'] * $mergedLineItems[$variantId]['qty'];
-                    }
 
-                    $mergedLineItems[$variantId]['appliedDiscount'] = $discountData;
+        // Then merge with new line items
+        foreach ($flattenedLineItems as $newItem) {
+            $variantId = $newItem['variantId'];
+            if (isset($mergedLineItems[$variantId])) {
+                // Update existing item
+                $mergedLineItems[$variantId]['qty'] += $newItem['qty'];
+                if (isset($newItem['applied_discount'])) {
+                    $mergedLineItems[$variantId]['applied_discount'] = $newItem['applied_discount'];
                 }
             } else {
-                $mergedLineItems[$variantId]['qty'] = $qty;
-                $mergedLineItems[$variantId]['appliedDiscount'] = $item['appliedDiscount'] ?? null;
+                // Add new item
+                $mergedLineItems[$variantId] = [
+                    'variantId' => $variantId,
+                    'qty' => $newItem['qty'],
+                    'name' => $newItem['name'],
+                    'price' => $newItem['price'] ?? null,
+                    'applied_discount' => $newItem['applied_discount'] ?? null
+                ];
             }
         }
 
-        return array_map(function ($variantId, $mergedLineItems) {
-            return ['variantId' => $variantId, 'qty' => $mergedLineItems['qty'], 'applied_discount' => $mergedLineItems['appliedDiscount']];
-        }, array_keys($mergedLineItems), $mergedLineItems);
+        return array_values($mergedLineItems);
     }
 }

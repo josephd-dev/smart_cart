@@ -16,8 +16,11 @@ class FetchDraftOrder
     public function execute(string $customerId): ?DraftOrder
     {
         $gid = "gid://shopify/Customer/{$customerId}";
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', $gid)
-            ->where('status', 'draft')
+        $customerDraftOrder = DraftOrder::where('status', 'draft')
+            ->where(function ($query) use ($customerId, $gid) {
+                $query->where('customer_shopify_id', $customerId)
+                    ->orWhere('customer_shopify_id', $gid);
+            })
             ->first();
 
         if ($customerDraftOrder) {
