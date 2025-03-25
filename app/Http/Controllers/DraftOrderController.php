@@ -30,7 +30,7 @@ class DraftOrderController extends Controller
 
     public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
     {
-        $customerGid = 'gid://shopify/Customer/' . $customerId;
+        $customerGid = 'gid://shopify/Customer/'.$customerId;
         $customerDraftOrder = DraftOrder::where('status', 'draft')
             ->where(function ($query) use ($customerId, $customerGid) {
                 $query->where('customer_shopify_id', $customerId)
@@ -97,6 +97,7 @@ class DraftOrderController extends Controller
 
         try {
             $result = $this->createOrUpdateDraftOrder($request->lineItems, $request->customerId, $shopify);
+
             return response()->json([
                 'error' => $result['error'],
                 'message' => $result['message'],
@@ -123,7 +124,7 @@ class DraftOrderController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
-        $productGid = 'gid://shopify/Product/' . $request->product_id;
+        $productGid = 'gid://shopify/Product/'.$request->product_id;
         $productDetails = $shopify->getProduct($productGid);
         $lineItem = [[
             'variantId' => $productDetails['variants']['nodes'][0]['id'],
@@ -133,7 +134,7 @@ class DraftOrderController extends Controller
         ]];
 
         $newDraftOrder = true;
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $facebookCustomer->shopify_id)->where('status', 'draft')->first();
+        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$facebookCustomer->shopify_id)->where('status', 'draft')->first();
         if ($customerDraftOrder) {
             $newDraftOrder = false;
         }
@@ -178,7 +179,7 @@ class DraftOrderController extends Controller
         $existingDraftOrder = $this->fetchDraftOrder->execute($customerId);
         if ($existingDraftOrder) {
             $lineItems = $this->getAndMergePreviousDraftOrderLineItems($lineItems, $existingDraftOrder->order_id, $shopify);
-            $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder);
+            $this->updateDraftOrder->execute($lineItems, $customer, $existingDraftOrder, $result['inventories']);
             $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
             ActivityLog::create([
                 'performer' => 'customer',
@@ -193,7 +194,7 @@ class DraftOrderController extends Controller
                 'message' => 'Draft Order updated successfully',
             ];
         }
-        $draftOrder = $this->createDraftOrder->execute($lineItems, $customer);
+        $draftOrder = $this->createDraftOrder->execute($lineItems, $customer, $result['inventories']);
         $message = $this->generateMessageForOrderCreate($customer['name'], $lineItems);
         ActivityLog::create([
             'performer' => 'customer',
@@ -212,15 +213,27 @@ class DraftOrderController extends Controller
     //FIXME: This function needs to be refactored. Will do it in next PR
     private function checkStockAvailabilitiesOfVariants(array $lineItems, string $customerId, Client $shopify, bool $calcQtyDifference)
     {
-        $customerDraftOrder = DraftOrder::where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $customerId)->where('status', 'draft')->first();
+        $gid = "gid://shopify/Customer/{$customerId}";
+        $customerDraftOrder = DraftOrder::where('status', 'draft')
+            ->where(function ($query) use ($customerId, $gid) {
+                $query->where('customer_shopify_id', $customerId)
+                    ->orWhere('customer_shopify_id', $gid);
+            })
+            ->first();
         $draftOrder = null;
         if ($customerDraftOrder) {
             $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
         }
+        $inventoryQuantities = [];
 
         foreach ($lineItems as $lineItem) {
             $variant_id = preg_replace('/\D/', '', $lineItem['variantId']);
             $shopifyVariant = $shopify->getProductVariant($variant_id);
+            $inventoryQuantity = $shopifyVariant['inventory_quantity'];
+            $inventoryQuantities[] = [
+                'variant_id' => $lineItem['variantId'],
+                'inventory_quantity' => $inventoryQuantity,
+            ];
             $differenceQty = $lineItem['qty'];
             if ($draftOrder != null && $calcQtyDifference) {
                 foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
@@ -230,10 +243,10 @@ class DraftOrderController extends Controller
                     }
                 }
             }
-            if ($shopifyVariant['inventory_quantity'] <= 0) {
-                $productGid = 'gid://shopify/Product/' . $shopifyVariant['product_id'];
+            if ($inventoryQuantity <= 0) {
+                $productGid = 'gid://shopify/Product/'.$shopifyVariant['product_id'];
                 $product = $shopify->getProduct($productGid);
-                $activityMessage = 'Customer want to add product ' . $product['title'] . ' quantity ' . $differenceQty . ' but has available stock quantity ' . $shopifyVariant['inventory_quantity'];
+                $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$inventoryQuantity;
                 ActivityLog::create([
                     'performer' => 'customer',
                     'verb' => 'add',
@@ -242,16 +255,16 @@ class DraftOrderController extends Controller
                     'order_id' => $activityMessage,
                 ]);
 
-                return ['status' => false, 'message' => 'Product ' . $product['title'] . ' has available stock quantity ' . $shopifyVariant['inventory_quantity']];
+                return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$inventoryQuantity];
             }
         }
 
-        return ['status' => true];
+        return ['status' => true, 'inventories' => $inventoryQuantities];
     }
 
     private function generateMessageForOrderCreate(string $customerName, array $lineItems): string
     {
-        $message = 'Customer ' . $customerName . ' has reserved the following products: ';
+        $message = 'Customer '.$customerName.' has reserved the following products: ';
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
             $lineItem['product_name'] = $lineItem['product_name'] ?? 'Product Name';
@@ -295,7 +308,7 @@ class DraftOrderController extends Controller
         }
 
         $customerDraftOrder = DraftOrder::where(function ($query) use ($customerId) {
-            $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/' . $customerId);
+            $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId);
         })->where('status', 'draft')->first();
 
         if ($customerDraftOrder) {
@@ -313,7 +326,7 @@ class DraftOrderController extends Controller
 
                             return response()->json([
                                 'error' => true,
-                                'message' => 'Product ' . $productTitle . ' is out of stock',
+                                'message' => 'Product '.$productTitle.' is out of stock',
                             ]);
                         }
                     }
@@ -333,15 +346,16 @@ class DraftOrderController extends Controller
                 $lineItems[$index]['applied_discount'] = $appliedDiscount;
             }
         }
+        $result = $this->checkStockAvailabilitiesOfVariants($lineItems, $customerId, $shopify, false);
         if (! $customerDraftOrder) {
-            $this->createDraftOrder->execute($lineItems, $customer);
+            $this->createDraftOrder->execute($lineItems, $customer, $result['inventories']);
 
             return response()->json([
                 'error' => false,
                 'message' => 'Draft Order created successfully',
             ]);
         } else {
-            $this->updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder);
+            $this->updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder, $result['inventories']);
             $message = $this->generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
 
             ActivityLog::create([
@@ -384,7 +398,7 @@ class DraftOrderController extends Controller
                 'qty' => $orderLineItem['node']['quantity'],
                 'name' => $orderLineItem['node']['name'],
                 'price' => $orderLineItem['node']['variant']['price'],
-                'applied_discount' => null
+                'applied_discount' => null,
             ];
 
             if ($orderLineItem['node']['appliedDiscount'] != null) {
@@ -413,7 +427,7 @@ class DraftOrderController extends Controller
                     'qty' => $newItem['qty'],
                     'name' => $newItem['name'],
                     'price' => $newItem['price'] ?? null,
-                    'applied_discount' => $newItem['applied_discount'] ?? null
+                    'applied_discount' => $newItem['applied_discount'] ?? null,
                 ];
             }
         }
