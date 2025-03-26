@@ -325,6 +325,7 @@ class DraftOrderController extends Controller
             }
         }
         $result = $this->checkStockAvailabilitiesOfVariants($lineItems, $customerId, $shopify, false);
+        dd($result);
         if (! $customerDraftOrder) {
             $this->createDraftOrder->execute($lineItems, $customer, $result['inventories']);
 
