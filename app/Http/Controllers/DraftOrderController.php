@@ -220,44 +220,54 @@ class DraftOrderController extends Controller
                     ->orWhere('customer_shopify_id', $gid);
             })
             ->first();
+
         $draftOrder = null;
         if ($customerDraftOrder) {
             $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
         }
         $inventoryQuantities = [];
 
-        foreach ($lineItems as $lineItem) {
-            $variant_id = preg_replace('/\D/', '', $lineItem['variantId']);
-            $shopifyVariant = $shopify->getProductVariant($variant_id);
-            $inventoryQuantity = $shopifyVariant['inventory_quantity'];
-            $inventoryQuantities[] = [
-                'variant_id' => $lineItem['variantId'],
-                'inventory_quantity' => $inventoryQuantity,
-            ];
-            $differenceQty = $lineItem['qty'];
-            if ($draftOrder != null && $calcQtyDifference) {
+        foreach ($lineItems as &$lineItem) {
+            if ($draftOrder !== null) {
                 foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
-                    $variantId = preg_replace('/\D/', '', $orderLineItem['node']['variant']['id']);
-                    if ($variantId == $lineItem['variantId']) {
-                        $differenceQty = $lineItem['qty'] - $orderLineItem['node']['quantity'];
+                    if ($lineItem['variantId'] == $orderLineItem['node']['variant']['id']) {
+                        $currentQuantity = $orderLineItem['node']['quantity'];
+                        $availableQuantity = $orderLineItem['node']['variant']['inventoryQuantity'];
+                        $newQuantity = $lineItem['qty'];
+
+                        $lineItem['currentQuantity'] = $currentQuantity;
+                        if ($newQuantity > $currentQuantity && $availableQuantity <= 0) {
+                            $productTitle = $orderLineItem['node']['title'];
+
+                            $activityMessage = "Customer wants to add product '{$productTitle}' quantity {$newQuantity}, but only {$availableQuantity} is available.";
+
+                            ActivityLog::create([
+                                'performer' => 'customer',
+                                'verb' => 'add',
+                                'customer_id' => $customerId,
+                                'message' => $activityMessage,
+                                'order_id' => $draftOrder['id'] ?? null,
+                            ]);
+
+                            return response()->json([
+                                'error' => true,
+                                'message' => "Product '{$productTitle}' is out of stock",
+                            ]);
+                        }
                     }
                 }
             }
-            if ($inventoryQuantity <= 0) {
-                $productGid = 'gid://shopify/Product/'.$shopifyVariant['product_id'];
-                $product = $shopify->getProduct($productGid);
-                $activityMessage = 'Customer want to add product '.$product['title'].' quantity '.$differenceQty.' but has available stock quantity '.$inventoryQuantity;
-                ActivityLog::create([
-                    'performer' => 'customer',
-                    'verb' => 'add',
-                    'customer_id' => $customerId,
-                    'message' => '',
-                    'order_id' => $activityMessage,
-                ]);
 
-                return ['status' => false, 'message' => 'Product '.$product['title'].' has available stock quantity '.$inventoryQuantity];
-            }
+            $variant_id = preg_replace('/\D/', '', $lineItem['variantId']);
+            $shopifyVariant = $shopify->getProductVariant($variant_id);
+            $availableQuantity = $shopifyVariant['inventory_quantity'];
+
+            $inventoryQuantities[] = [
+                'variant_id' => $lineItem['variantId'],
+                'inventory_quantity' => $availableQuantity,
+            ];
         }
+        unset($lineItem);
 
         return ['status' => true, 'inventories' => $inventoryQuantities];
     }
@@ -287,7 +297,6 @@ class DraftOrderController extends Controller
             'lineItems.*.name' => ['required', 'string'],
             'lineItems.*.product_name' => ['nullable', 'string'],
         ]);
-
         $customerId = $validated['customerId'];
         $lineItems = $validated['lineItems'];
         if (empty($request->lineItems)) {
@@ -310,7 +319,6 @@ class DraftOrderController extends Controller
         $customerDraftOrder = DraftOrder::where(function ($query) use ($customerId) {
             $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId);
         })->where('status', 'draft')->first();
-
         foreach ($lineItems as $index => $lineItem) {
             if (isset($lineItem['applied_discount']) && $lineItem['applied_discount'] != null) {
                 unset($lineItem['applied_discount']['amountSet']);

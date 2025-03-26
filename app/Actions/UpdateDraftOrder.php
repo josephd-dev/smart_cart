@@ -22,10 +22,26 @@ class UpdateDraftOrder
                 if ($lineItem['variantId'] !== $variantInventory['variant_id']) {
                     continue;
                 }
+
                 $availableQty = $variantInventory['inventory_quantity'];
+                $newQuantity = $lineItem['qty'];
+                $currentQty = $lineItem['currentQuantity'] ?? 0;
+                if ($newQuantity < $currentQty) {
+                    $finalQuantity = $newQuantity;
+                } elseif ($newQuantity > $currentQty) {
+                    if ($availableQty <= 0) {
+                        $finalQuantity = $currentQty;
+                    } else {
+                        $maxPossibleQuantity = $currentQty + $availableQty;
+                        $finalQuantity = min($newQuantity, $maxPossibleQuantity);
+                    }
+                } else {
+                    $finalQuantity = $newQuantity;
+                }
+
                 $lineItems[] = [
                     'variantId' => $lineItem['variantId'],
-                    'quantity' => $availableQty < $lineItem['qty'] ? $availableQty + $lineItem['currentQuantity'] : $lineItem['qty'],
+                    'quantity' => $finalQuantity,
                     'appliedDiscount' => $lineItem['applied_discount'] ?? null,
                 ];
             }
