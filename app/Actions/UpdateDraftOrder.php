@@ -25,7 +25,7 @@ class UpdateDraftOrder
                 $availableQty = $variantInventory['inventory_quantity'];
                 $lineItems[] = [
                     'variantId' => $lineItem['variantId'],
-                    'quantity' => $availableQty < $lineItem['qty'] ? $availableQty + $lineItem['qty'] : $lineItem['qty'],
+                    'quantity' => $availableQty < $lineItem['qty'] ? $availableQty + $lineItem['currentQuantity'] : $lineItem['qty'],
                     'appliedDiscount' => $lineItem['applied_discount'] ?? null,
                 ];
             }

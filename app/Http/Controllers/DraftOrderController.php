@@ -311,28 +311,6 @@ class DraftOrderController extends Controller
             $query->where('customer_shopify_id', $customerId)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$customerId);
         })->where('status', 'draft')->first();
 
-        if ($customerDraftOrder) {
-            $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
-
-            foreach ($lineItems as $lineItem) {
-                foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
-                    if ($lineItem['variantId'] == $orderLineItem['node']['variant']['id']) {
-                        $currentQuantity = $orderLineItem['node']['quantity'];
-                        $availableQuantity = $orderLineItem['node']['variant']['inventoryQuantity'];
-                        $newQuantity = $lineItem['qty'];
-
-                        if ($newQuantity > $currentQuantity && $availableQuantity <= 0) {
-                            $productTitle = $orderLineItem['node']['title'];
-
-                            return response()->json([
-                                'error' => true,
-                                'message' => 'Product '.$productTitle.' is out of stock',
-                            ]);
-                        }
-                    }
-                }
-            }
-        }
         foreach ($lineItems as $index => $lineItem) {
             if (isset($lineItem['applied_discount']) && $lineItem['applied_discount'] != null) {
                 unset($lineItem['applied_discount']['amountSet']);
@@ -355,6 +333,29 @@ class DraftOrderController extends Controller
                 'message' => 'Draft Order created successfully',
             ]);
         } else {
+            $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
+            foreach ($lineItems as &$lineItem) {
+                foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
+                    if ($lineItem['variantId'] == $orderLineItem['node']['variant']['id']) {
+                        $currentQuantity = $orderLineItem['node']['quantity'];
+                        $availableQuantity = $orderLineItem['node']['variant']['inventoryQuantity'];
+                        $newQuantity = $lineItem['qty'];
+
+                        $lineItem['currentQuantity'] = $currentQuantity;
+
+                        if ($newQuantity > $currentQuantity && $availableQuantity <= 0) {
+                            $productTitle = $orderLineItem['node']['title'];
+
+                            return response()->json([
+                                'error' => true,
+                                'message' => 'Product '.$productTitle.' is out of stock',
+                            ]);
+                        }
+                    }
+                }
+            }
+            unset($lineItem);
+
             $this->updateDraftOrder->execute($lineItems, $customer, $customerDraftOrder, $result['inventories']);
             $message = $this->generateMessageForUpdateOrder->execute($request->lineItems, $customerDraftOrder->order_id, $customer['name']);
 
@@ -393,9 +394,11 @@ class DraftOrderController extends Controller
         // First add existing draft order items
         foreach ($draftOrder['lineItems']['edges'] as $orderLineItem) {
             $variantId = $orderLineItem['node']['variant']['id'];
+            $quantity = $orderLineItem['node']['quantity'];
             $mergedLineItems[$variantId] = [
                 'variantId' => $variantId,
-                'qty' => $orderLineItem['node']['quantity'],
+                'qty' => $quantity,
+                'currentQuantity' => $quantity,
                 'name' => $orderLineItem['node']['name'],
                 'price' => $orderLineItem['node']['variant']['price'],
                 'applied_discount' => null,
@@ -411,20 +414,18 @@ class DraftOrderController extends Controller
             }
         }
 
-        // Then merge with new line items
         foreach ($flattenedLineItems as $newItem) {
             $variantId = $newItem['variantId'];
             if (isset($mergedLineItems[$variantId])) {
-                // Update existing item
                 $mergedLineItems[$variantId]['qty'] += $newItem['qty'];
                 if (isset($newItem['applied_discount'])) {
                     $mergedLineItems[$variantId]['applied_discount'] = $newItem['applied_discount'];
                 }
             } else {
-                // Add new item
                 $mergedLineItems[$variantId] = [
                     'variantId' => $variantId,
                     'qty' => $newItem['qty'],
+                    'currentQuantity' => 0, // New items don't have a previous quantity
                     'name' => $newItem['name'],
                     'price' => $newItem['price'] ?? null,
                     'applied_discount' => $newItem['applied_discount'] ?? null,
