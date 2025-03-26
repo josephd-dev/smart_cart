@@ -10,16 +10,21 @@ class CreateDraftOrder
 {
     public function __construct(private Client $shopify) {}
 
-    public function execute(array $lineItemsData, array $customer): DraftOrder
+    public function execute(array $lineItemsData, array $customer, array $variantInventories = []): DraftOrder
     {
-        $customerId = 'gid://shopify/Customer/'.$customer['id'];
         $lineItems = [];
 
         foreach ($lineItemsData as $lineItem) {
-            $lineItems[] = [
-                'variantId' => $lineItem['variantId'],
-                'quantity' => $lineItem['qty'],
-            ];
+            foreach ($variantInventories as $variantInventory) {
+                if ($lineItem['variantId'] !== $variantInventory['variant_id']) {
+                    continue;
+                }
+                $availableQty = $variantInventory['inventory_quantity'];
+                $lineItems[] = [
+                    'variantId' => $lineItem['variantId'],
+                    'quantity' => $availableQty < $lineItem['qty'] ? $availableQty : $lineItem['qty'],
+                ];
+            }
         }
         $setting = Setting::first();
         $customerLvl = $customer['lvlFound'];

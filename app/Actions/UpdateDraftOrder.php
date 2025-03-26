@@ -10,18 +10,25 @@ class UpdateDraftOrder
 {
     public function __construct(private Client $shopify) {}
 
-    public function execute(array $lineItemsData, array $customer, DraftOrder $customerDraftOrder): void
+    public function execute(array $lineItemsData, array $customer, DraftOrder $customerDraftOrder, array $variantInventories = []): void
     {
         $lineItems = [];
         foreach ($lineItemsData as $lineItem) {
             if (isset($lineItem['applied_discount']['amountSet'])) {
                 unset($lineItem['applied_discount']['amountSet']);
             }
-            $lineItems[] = [
-                'variantId' => $lineItem['variantId'],
-                'quantity' => $lineItem['qty'],
-                'appliedDiscount' => $lineItem['applied_discount'] ?? null,
-            ];
+
+            foreach ($variantInventories as $variantInventory) {
+                if ($lineItem['variantId'] !== $variantInventory['variant_id']) {
+                    continue;
+                }
+                $availableQty = $variantInventory['inventory_quantity'];
+                $lineItems[] = [
+                    'variantId' => $lineItem['variantId'],
+                    'quantity' => $availableQty < $lineItem['qty'] ? $availableQty + $lineItem['currentQuantity'] : $lineItem['qty'],
+                    'appliedDiscount' => $lineItem['applied_discount'] ?? null,
+                ];
+            }
         }
 
         $setting = Setting::first();
