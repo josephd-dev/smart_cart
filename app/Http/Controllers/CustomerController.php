@@ -18,7 +18,6 @@ class CustomerController extends Controller
             'id' => ['nullable', 'int'],
             'name' => ['nullable', 'string'],
         ]);
-
         $facebookCustomer = FacebookCustomer::query()
             ->when($request->input('shopify_id'), function ($query, $shopifyId) {
                 return $query->where('shopify_id', $shopifyId);
@@ -36,6 +35,7 @@ class CustomerController extends Controller
                 'message' => 'Facebook account not found',
             ]);
         }
+
         return response()->json([
             'error' => false,
             'data' => $facebookCustomer->only(['id', 'name', 'shopify_id']),
