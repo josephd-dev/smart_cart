@@ -127,6 +127,18 @@ class Client
                                 price
                                 sku
                                 inventoryQuantity
+                                inventoryItem {
+                                    id
+                                    inventoryLevels(first: 99) {
+                                        nodes {
+                                            id
+                                            quantities(names: ["on_hand"]) {
+                                                name
+                                                quantity
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             vendor
                             quantity
@@ -410,6 +422,7 @@ class Client
         $variables = [
             'input' => $draftOrder,
         ];
+
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
     }
 
@@ -433,7 +446,8 @@ class Client
             'input' => $draftOrder,
         ];
         $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.draftOrderUpdate');
-        \info("UpdateDraftOrder response", $response);
+        \info('UpdateDraftOrder response', $response);
+
         return $response;
     }
 
@@ -525,7 +539,7 @@ class Client
 
     public function getCustomerMetafields(int $customerId, array $params = []): array
     {
-        return $this->http->get("/customers/{$customerId}/metafields.json" . ($params ? '?' . \http_build_query($params) : ''))->json('metafields');
+        return $this->http->get("/customers/{$customerId}/metafields.json".($params ? '?'.\http_build_query($params) : ''))->json('metafields');
     }
 
     public function deleteSubscription(string $id): bool
