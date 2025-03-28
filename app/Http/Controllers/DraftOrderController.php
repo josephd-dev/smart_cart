@@ -132,7 +132,6 @@ class DraftOrderController extends Controller
             'name' => $productDetails['variants']['nodes'][0]['title'],
             'product_name' => $productDetails['title'],
         ]];
-
         $newDraftOrder = true;
         $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$facebookCustomer->shopify_id)->where('status', 'draft')->first();
         if ($customerDraftOrder) {
@@ -220,7 +219,6 @@ class DraftOrderController extends Controller
                     ->orWhere('customer_shopify_id', $gid);
             })
             ->first();
-
         $draftOrder = null;
         if ($customerDraftOrder) {
             $draftOrder = $shopify->getDraftOrder($customerDraftOrder->order_id);
@@ -262,6 +260,13 @@ class DraftOrderController extends Controller
             $shopifyVariant = $shopify->getProductVariant($variant_id);
             $availableQuantity = $shopifyVariant['inventory_quantity'];
 
+            if ($availableQuantity <= 0) {
+                return [
+                    'status' => false,
+                    'error' => true,
+                    'message' => 'Product is out of stock',
+                ];
+            }
             $inventoryQuantities[] = [
                 'variant_id' => $lineItem['variantId'],
                 'inventory_quantity' => $availableQuantity,
