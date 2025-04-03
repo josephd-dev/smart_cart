@@ -156,7 +156,7 @@ class DraftOrderController extends Controller
             'error' => $result['error'],
             'message' => $message,
             'image_url' => $productDetails['featuredImage']['url'],
-
+            'is_wait_list' => false,
         ]);
     }
 
