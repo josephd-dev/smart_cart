@@ -14,15 +14,24 @@ class CreateDraftOrder
     {
         $lineItems = [];
 
-        foreach ($lineItemsData as $lineItem) {
-            foreach ($variantInventories as $variantInventory) {
-                if ($lineItem['variantId'] !== $variantInventory['variant_id']) {
-                    continue;
+        if (! empty($variantInventories)) {
+            foreach ($lineItemsData as $lineItem) {
+                foreach ($variantInventories as $variantInventory) {
+                    if ($lineItem['variantId'] !== $variantInventory['variant_id']) {
+                        continue;
+                    }
+                    $availableQty = $variantInventory['inventory_quantity'];
+                    $lineItems[] = [
+                        'variantId' => $lineItem['variantId'],
+                        'quantity' => $availableQty < $lineItem['qty'] ? $availableQty : $lineItem['qty'],
+                    ];
                 }
-                $availableQty = $variantInventory['inventory_quantity'];
+            }
+        } else {
+            foreach ($lineItemsData as $lineItem) {
                 $lineItems[] = [
                     'variantId' => $lineItem['variantId'],
-                    'quantity' => $availableQty < $lineItem['qty'] ? $availableQty : $lineItem['qty'],
+                    'quantity' => $lineItem['qty'],
                 ];
             }
         }

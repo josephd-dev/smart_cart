@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\FacebookCustomer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -17,7 +18,10 @@ class WaitListFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'facebook_customer_id' => FacebookCustomer::factory(),
+            'shopify_product_id' => $this->faker->numberBetween(10000, 999999),
+            'created_at' => now(),
+            'updated_at' => now(),
         ];
     }
 }

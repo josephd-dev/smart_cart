@@ -17,7 +17,8 @@ class FacebookCustomerFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'shopify_id' => (string) $this->faker->numberBetween(10000, 999999),
+            'name' => $this->faker->name,
         ];
     }
 }

@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\WishlistController;
+use App\Http\Controllers\WaitListController;
 use App\Http\Controllers\DraftOrderController;
 
 Route::get('/draft-orders/{customerId}', [DraftOrderController::class, 'index']);
@@ -16,6 +16,7 @@ Route::delete('/customer', [CustomerController::class, 'destroy']);
 
 Route::post('/customer/{facebookCustomer}/reserve-product', [DraftOrderController::class, 'reservedProductFromFacebook']);
 
-Route::post('/customer/{facebookCustomer}/wishlist/add-product', [WishlistController::class, 'addProductFromFacebookToWishlist']);
+Route::post('/customer/{facebookCustomer}/waitlist/add-product', [WaitListController::class, 'addProductFromFacebookToWishlist']);
+Route::post('/waitlist/reserve-product', [WaitListController::class, 'reserveProductFromWaitList']);
 
 Route::post('/webhooks', [WebhookController::class, 'processWebhook'])->name('webhook.callback');
