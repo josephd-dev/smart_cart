@@ -88,6 +88,43 @@ class DraftOrderControllerTest extends TestCase
         $this->assertNotEmpty($responseData['lineItems']);
     }
 
+    public function test_customer_not_found(): void
+    {
+        Setting::factory()->create();
+        DraftOrder::factory()->create([
+            'order_id' => 'gid://shopify/DraftOrder/1234567890',
+            'customer_shopify_id' => 'gid://shopify/Customer/1234567890',
+            'status' => 'draft',
+        ]);
+
+        $response = $this->get('api/draft-orders/1234567890');
+        $response->assertStatus(200);
+        $response->assertJson([
+            'error' => true,
+            'error_message' => 'Customer not found.',
+            'data' => null,
+        ]);
+    }
+
+    public function test_draft_order_not_found(): void
+    {
+        Setting::factory()->create();
+        Customer::factory()->create([
+            'shopify_id' => 'gid://shopify/Customer/1234567890',
+            'shopify_name' => 'John',
+            'facebook_name' => 'Doe',
+            'level' => 'lvl4',
+        ]);
+
+        $response = $this->get('api/draft-orders/7031024844957');
+        $response->assertStatus(200);
+        $response->assertJson([
+            'error' => false,
+            'error_message' => 'Draft order not found.',
+            'data' => null,
+        ]);
+    }
+
     public function test_create_draft_order(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
