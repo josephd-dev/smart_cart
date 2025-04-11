@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Carbon\Carbon;
 use App\Models\Setting;
+use App\Models\Customer;
 use App\Models\DraftOrder;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
@@ -28,15 +29,10 @@ class DraftOrderController extends Controller
         private GenerateMessageForUpdateOrder $generateMessageForUpdateOrder
     ) {}
 
-    public function index(string $customerId, Client $shopify, GetCustomerInfo $getCustomerInfo)
+    public function index(string $customerId, Client $shopify)
     {
         $customerGid = 'gid://shopify/Customer/'.$customerId;
-        $customerDraftOrder = DraftOrder::where('status', 'draft')
-            ->where(function ($query) use ($customerId, $customerGid) {
-                $query->where('customer_shopify_id', $customerId)
-                    ->orWhere('customer_shopify_id', $customerGid);
-            })
-            ->first();
+        $customerDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customerGid)->first();
 
         if (! $customerDraftOrder) {
             return response()->json([
@@ -46,9 +42,15 @@ class DraftOrderController extends Controller
             ]);
         }
 
-        $customer = $getCustomerInfo->execute($customerId);
-        $customerLvl = $customer['lvlFound'] ?? null;
-
+        $customer = Customer::where('shopify_id', $customerGid)->first();
+        if (! $customer) {
+            return response()->json([
+                'error' => true,
+                'error_message' => 'Customer not found.',
+                'data' => null,
+            ]);
+        }
+        $customerLvl = $customer->level ?? null;
         if (! $customerLvl) {
             return response()->json([
                 'error' => true,

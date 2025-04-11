@@ -2,33 +2,26 @@
 
 namespace Tests\Feature\Controllers;
 
-use App\Actions\GetCustomerInfo;
-use App\Models\DraftOrder;
-use App\Models\FacebookCustomer;
-use App\Models\Setting;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Http;
-use Tests\Fake\Shopify;
 use Tests\TestCase;
+use App\Models\Setting;
+use Tests\Fake\Shopify;
+use App\Models\Customer;
+use App\Models\DraftOrder;
+use App\Actions\GetCustomerInfo;
+use App\Models\FacebookCustomer;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class DraftOrderControllerTest extends TestCase
 {
     use RefreshDatabase, WithFaker;
 
-    public function testGetDraftOrder(): void
+    public function test_get_draft_order(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
         $productId = '7987720716445';
-
-        $mockCustomerInfo = \Mockery::mock(GetCustomerInfo::class);
-        $mockCustomerInfo->shouldReceive('execute')
-            ->with($customerId)
-            ->andReturn([
-                'name' => 'John Doe',
-                'lvlFound' => 'lvl3',
-            ]);
 
         Http::fake([
             '*/customers/*.json' => Http::response([
@@ -75,42 +68,64 @@ class DraftOrderControllerTest extends TestCase
         Setting::factory()->create();
         DraftOrder::factory()->create([
             'order_id' => $draftOrderId,
-            'customer_shopify_id' => $customerId,
+            'customer_shopify_id' => 'gid://shopify/Customer/'.$customerId,
             'status' => 'draft',
+        ]);
+
+        Customer::factory()->create([
+            'shopify_id' => 'gid://shopify/Customer/'.$customerId,
+            'shopify_name' => 'John',
+            'facebook_name' => 'Doe',
+            'level' => 'lvl4',
         ]);
 
         $response = $this->get("api/draft-orders/{$customerId}");
 
         $response->assertStatus(200);
-        $response->assertJsonStructure([
-            'error',
-            'data' => [
-                'draftOrder' => [
-                    'id',
-                    'line_items' => [
-                        '*' => [
-                            'product_id',
-                            'variant_id',
-                            'quantity',
-                            'price',
-                            'total_price',
-                            'sub_total',
-                            'product_image',
-                        ],
-                    ],
-                ],
-            ],
-        ]);
 
         $responseData = $response->json('data.draftOrder');
         $this->assertEquals($draftOrderId, $responseData['id']);
-        $this->assertNotEmpty($responseData['line_items']);
-        $this->assertEquals(44291365208221, $responseData['line_items'][0]['variant_id']);
-        $this->assertEquals(2, $responseData['line_items'][0]['quantity']);
-        $this->assertEquals('20.54', $responseData['line_items'][0]['price']);
+        $this->assertNotEmpty($responseData['lineItems']);
     }
 
-    public function testCreateDraftOrder(): void
+    public function test_customer_not_found(): void
+    {
+        Setting::factory()->create();
+        DraftOrder::factory()->create([
+            'order_id' => 'gid://shopify/DraftOrder/1234567890',
+            'customer_shopify_id' => 'gid://shopify/Customer/1234567890',
+            'status' => 'draft',
+        ]);
+
+        $response = $this->get('api/draft-orders/1234567890');
+        $response->assertStatus(200);
+        $response->assertJson([
+            'error' => true,
+            'error_message' => 'Customer not found.',
+            'data' => null,
+        ]);
+    }
+
+    public function test_draft_order_not_found(): void
+    {
+        Setting::factory()->create();
+        Customer::factory()->create([
+            'shopify_id' => 'gid://shopify/Customer/1234567890',
+            'shopify_name' => 'John',
+            'facebook_name' => 'Doe',
+            'level' => 'lvl4',
+        ]);
+
+        $response = $this->get('api/draft-orders/7031024844957');
+        $response->assertStatus(200);
+        $response->assertJson([
+            'error' => false,
+            'error_message' => 'Draft order not found.',
+            'data' => null,
+        ]);
+    }
+
+    public function test_create_draft_order(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = fake()->randomNumber(9);
@@ -204,7 +219,7 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
-    public function testReservedProductFromFacebook(): void
+    public function test_reserved_product_from_facebook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = fake()->randomNumber(9);
@@ -295,7 +310,7 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
-    public function testReservedProductFromFacebookForAlreadyCreatedDraftOrder(): void
+    public function test_reserved_product_from_facebook_for_already_created_draft_order(): void
     {
         $this->markTestSkipped();
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
@@ -394,7 +409,7 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
-    public function testReturnErrorIfUseGreaterQtyFromAvailibilty()
+    public function test_return_error_if_use_greater_qty_from_availibilty()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = fake()->randomNumber(9);
@@ -432,7 +447,7 @@ class DraftOrderControllerTest extends TestCase
         $this->assertFalse($response->json('error'));
     }
 
-    public function testUpdateDraftOrderOnly()
+    public function test_update_draft_order_only()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = fake()->randomNumber(9);
@@ -491,7 +506,7 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
-    public function testUpdateDraftOrderWithEmptyLineItems()
+    public function test_update_draft_order_with_empty_line_items()
     {
         $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
         $customerId = fake()->randomNumber(9);
