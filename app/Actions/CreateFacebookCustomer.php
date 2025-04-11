@@ -2,16 +2,16 @@
 
 namespace App\Actions;
 
+use App\Models\Customer;
 use App\Clients\Shopify\Client;
-use App\Models\FacebookCustomer;
 
 class CreateFacebookCustomer
 {
     public function __construct(private Client $shopifyClient) {}
 
-    public function execute(array $customer): FacebookCustomer
+    public function execute(array $customer): Customer
     {
-        $facebookCustomer = FacebookCustomer::updateOrCreate(['shopify_id' => $customer['shopify_id']], $customer);
+        $facebookCustomer = Customer::updateOrCreate(['shopify_id' => $customer['shopify_id']], $customer);
         $metafields = [
             [
                 'key' => 'facebook_name',

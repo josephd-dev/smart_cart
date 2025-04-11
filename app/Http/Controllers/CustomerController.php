@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use Illuminate\Http\Request;
 use App\Clients\Shopify\Client;
-use App\Models\FacebookCustomer;
 use App\Actions\CreateFacebookCustomer;
 
 class CustomerController extends Controller
 {
-    public function __construct(protected Client $shopify) {}
+    public function __construct(protected Client $shopify, protected CreateFacebookCustomer $createFacebookCustomer) {}
 
     public function show(Request $request)
     {
@@ -18,17 +18,21 @@ class CustomerController extends Controller
             'id' => ['nullable', 'int'],
             'name' => ['nullable', 'string'],
         ]);
-        $facebookCustomer = FacebookCustomer::query()
-            ->when($request->input('shopify_id'), function ($query, $shopifyId) {
-                return $query->where('shopify_id', $shopifyId);
+
+        $facebookCustomer = Customer::query()
+            ->when($request->filled('shopify_id'), function ($query) use ($request) {
+                $shopifyGid = 'gid://shopify/Customer/'.$request->input('shopify_id');
+
+                return $query->where('shopify_id', $shopifyGid);
             })
-            ->when($request->input('id'), function ($query, $id) {
+            ->when($request->filled('id'), function ($query, $id) {
                 return $query->where('id', $id);
             })
-            ->when($request->input('name'), function ($query, $name) {
-                return $query->where('name', $name);
+            ->when($request->filled('name'), function ($query, $name) {
+                return $query->where('facebook_name', $name);
             })
             ->first();
+
         if (! $facebookCustomer) {
             return response()->json([
                 'error' => true,
@@ -42,14 +46,18 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function store(Request $request, CreateFacebookCustomer $createFacebookCustomer)
+    public function store(Request $request)
     {
         $facebookAccountAttrs = $request->validate([
             'name' => ['string', 'required'],
             'shopify_id' => ['int', 'required'],
         ]);
 
-        $facebookCustomer = $createFacebookCustomer->execute($facebookAccountAttrs);
+        $facebookCustomerDetails = [
+            'facebook_name' => $facebookAccountAttrs['name'],
+            'shopify_id' => 'gid://shopify/Customer/'.$facebookAccountAttrs['shopify_id'],
+        ];
+        $facebookCustomer = $this->createFacebookCustomer->execute($facebookCustomerDetails);
 
         return response()->json([
             'error' => false,
@@ -64,6 +72,7 @@ class CustomerController extends Controller
             'shopify_id' => ['int', 'required'],
         ]);
 
+        $customerGid = 'gid://shopify/Customer/'.$facebookAccountAttrs['shopify_id'];
         $metafields = [
             [
                 'key' => 'facebook_name',
@@ -72,7 +81,7 @@ class CustomerController extends Controller
             ],
         ];
         $this->shopify->deleteMetaFields($metafields);
-        FacebookCustomer::where('shopify_id', $facebookAccountAttrs['shopify_id'])->delete();
+        Customer::where('shopify_id', $customerGid)->delete();
 
         return response()->json([
             'error' => false,
