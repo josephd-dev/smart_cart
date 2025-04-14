@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use App\Models\Customer;
 use App\Models\DraftOrder;
-use Illuminate\Http\Request;
 use App\Clients\Shopify\Client;
 use App\Actions\DeleteDraftOrder;
 use App\Actions\ManageDraftOrder;
@@ -105,47 +104,6 @@ class DraftOrderController extends Controller
             ], 400);
         }
     }
-
-    // public function reservedProductFromFacebook(FacebookCustomer $facebookCustomer, Request $request, Client $shopify)
-    // {
-    //     $request->validate([
-    //         'product_id' => ['required', 'int'],
-    //     ]);
-    //     $productGid = 'gid://shopify/Product/'.$request->product_id;
-    //     $productDetails = $shopify->getProduct($productGid);
-    //     $lineItem = [[
-    //         'variantId' => $productDetails['variants']['nodes'][0]['id'],
-    //         'qty' => 1,
-    //         'name' => $productDetails['variants']['nodes'][0]['title'],
-    //         'product_name' => $productDetails['title'],
-    //     ]];
-    //     $newDraftOrder = true;
-    //     $customerDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->orWhere('customer_shopify_id', 'gid://shopify/Customer/'.$facebookCustomer->shopify_id)->where('status', 'draft')->first();
-    //     if ($customerDraftOrder) {
-    //         $newDraftOrder = false;
-    //     }
-    //     $result = $this->createOrUpdateDraftOrder($lineItem, (string) $facebookCustomer->shopify_id, $shopify);
-
-    //     if (isset($result['lowStock'])) {
-    //         return response()->json([
-    //             'error' => $result['error'],
-    //             'message' => 'We could not reserve this product because it is out of stock',
-    //         ]);
-    //     }
-
-    //     $message = 'The product has been reserved.';
-    //     if ($newDraftOrder) {
-    //         $message .= 'And your invoice has been started.';
-    //     }
-    //     \info('returning message', [$message]);
-
-    //     return response()->json([
-    //         'error' => $result['error'],
-    //         'message' => $message,
-    //         'image_url' => $productDetails['featuredImage']['url'],
-
-    //     ]);
-    // }
 
     public function update(DraftOrderRequest $request, DeleteDraftOrder $deleteDraftOrder)
     {

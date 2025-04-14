@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DraftOrderController;
+use App\Http\Controllers\FacebookReservationController;
 
 Route::controller(DraftOrderController::class)->group(function () {
     Route::get('/draft-orders/{customerId}', 'index');
@@ -17,6 +18,6 @@ Route::prefix('/customer')->controller(CustomerController::class)->group(functio
     Route::delete('', 'destroy');
 });
 
-Route::post('/customer/{facebookCustomer}/reserve-product', [DraftOrderController::class, 'reservedProductFromFacebook']);
+Route::post('/customer/{facebookCustomer}/reserve-product', [FacebookReservationController::class, 'reservedProductFromFacebook']);
 
 Route::post('/webhooks', [WebhookController::class, 'processWebhook'])->name('webhook.callback');
