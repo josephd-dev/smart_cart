@@ -5,10 +5,15 @@ namespace App\Listeners;
 use App\Models\ActivityLog;
 use App\Events\DraftOrderCreated;
 use App\Events\DraftOrderUpdated;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Broadcasting\InteractsWithSockets;
 
-class CreateActivityLogs implements ShouldQueue
+class CreateReservedActivityLogs implements ShouldQueue
 {
+    use Dispatchable, InteractsWithSockets, SerializesModels;
+
     /**
      * Handle the event.
      */

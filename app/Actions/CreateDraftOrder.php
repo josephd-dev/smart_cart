@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\Customer;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
+use App\Events\DraftOrderCreated;
 
 class CreateDraftOrder
 {
@@ -37,11 +38,14 @@ class CreateDraftOrder
 
         $shopifyDraftOrder = $this->shopify->createDraftOrder($draftOrder);
 
-        return DraftOrder::create([
+        $newDraftOrder = DraftOrder::create([
             'order_id' => $shopifyDraftOrder['draftOrder']['id'],
             'customer_shopify_id' => $customer->shopify_id,
             'status' => 'draft',
             'tag' => $customer->level,
         ]);
+        event(new DraftOrderCreated($newDraftOrder, $lineItems));
+
+        return $newDraftOrder;
     }
 }

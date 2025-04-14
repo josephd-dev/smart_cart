@@ -4,18 +4,14 @@ namespace App\Actions;
 
 use App\Models\Customer;
 use App\Models\DraftOrder;
-use App\Events\DraftOrderCreated;
-use App\Events\DraftOrderUpdated;
 use App\Exceptions\DraftOrderException;
 
 class ManageDraftOrder
 {
     public function __construct(
         private ValidateDraftOrderInventory $validateInventory,
-        private MergeDraftOrderLineItems $mergeLineItems,
         private UpdateDraftOrder $updateDraftOrder,
         private CreateDraftOrder $createDraftOrder,
-        private DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound,
     ) {}
 
     /**
@@ -24,28 +20,11 @@ class ManageDraftOrder
     public function execute(array $lineItems, ?DraftOrder $localDraftOrder, ?array $shopifyDraftOrder, Customer $customer): array
     {
         $inventoryCheck = $this->validateInventory->execute($lineItems, $shopifyDraftOrder);
-
-        if (! $inventoryCheck['status']) {
-            return [
-                'lowStock' => true,
-                'error' => true,
-                'message' => $inventoryCheck['message'],
-            ];
-        }
+        $inventories = $inventoryCheck['inventories'];
 
         if ($shopifyDraftOrder) {
             try {
-                $mergedItems = $this->mergeLineItems->execute($shopifyDraftOrder['lineItems']['edges'], $lineItems);
-                if (empty($mergedItems)) {
-                    $this->deleteOrderIfNoLineItemFound->execute($customer->shopify_id);
-
-                    return [
-                        'error' => false,
-                        'message' => 'Draft Order deleted successfully',
-                    ];
-                }
-                $this->updateDraftOrder->execute($mergedItems, $shopifyDraftOrder, $localDraftOrder, $inventoryCheck['inventories']);
-                event(new DraftOrderUpdated($localDraftOrder, $lineItems));
+                $this->updateDraftOrder->execute($lineItems, $shopifyDraftOrder, $localDraftOrder, $inventories);
 
                 return [
                     'error' => false,
@@ -57,8 +36,7 @@ class ManageDraftOrder
         }
 
         try {
-            $newDraftOrder = $this->createDraftOrder->execute($lineItems, $customer, $inventoryCheck['inventories']);
-            event(new DraftOrderCreated($newDraftOrder, $lineItems));
+            $newDraftOrder = $this->createDraftOrder->execute($lineItems, $customer, $inventories);
 
             return [
                 'error' => false,

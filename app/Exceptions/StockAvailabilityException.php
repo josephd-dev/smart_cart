@@ -6,8 +6,22 @@ use Exception;
 
 class StockAvailabilityException extends Exception
 {
-    public function __construct(string $message = 'Stock is insufficient for the requested quantity.', int $code = 0, ?Exception $previous = null)
+    protected array $payload;
+
+    public function __construct(string $message, array $lineItem = [])
     {
-        parent::__construct($message, $code, $previous);
+        $this->payload = [
+            'lowStock' => true,
+            'error' => true,
+            'message' => $message,
+            'lineItem' => $lineItem,
+        ];
+
+        parent::__construct($message);
+    }
+
+    public function toResponse(): array
+    {
+        return $this->payload;
     }
 }

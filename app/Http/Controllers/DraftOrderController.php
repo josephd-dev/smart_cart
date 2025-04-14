@@ -7,10 +7,10 @@ use App\Models\Customer;
 use App\Models\DraftOrder;
 use Illuminate\Http\Request;
 use App\Clients\Shopify\Client;
+use App\Actions\DeleteDraftOrder;
 use App\Actions\ManageDraftOrder;
 use App\Exceptions\DraftOrderException;
 use App\Http\Requests\DraftOrderRequest;
-use App\Actions\DeleteOrderIfNoLineItemFound;
 use App\Exceptions\StockAvailabilityException;
 
 class DraftOrderController extends Controller
@@ -77,15 +77,14 @@ class DraftOrderController extends Controller
     public function create(DraftOrderRequest $request)
     {
         try {
-            $customerGid = 'gid://shopify/Customer/'.$request->customerId;
-            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customerGid)->first();
-            $customer = Customer::where('shopify_id', $customerGid)->first();
+            $customer = Customer::where('shopify_id', $request->getCustomerGid())->first();
             if (! $customer || ! $customer->level) {
                 return response()->json([
                     'error' => true,
                     'message' => 'You cannot reserve items.',
                 ]);
             }
+            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->first();
             $shopifyDraftOrder = $existingDraftOrder ? $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id) : null;
             $result = $this->manageDraftOrder->execute($request->lineItems, $existingDraftOrder, $shopifyDraftOrder, $customer);
 
@@ -93,15 +92,11 @@ class DraftOrderController extends Controller
                 'error' => $result['error'],
                 'message' => $result['message'],
             ]);
-        } catch (DraftOrderException $e) {
+        } catch (DraftOrderException|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
-
-            return response()->json([
-                'error' => true,
-                'message' => $e->getMessage(),
-            ], 400);
-        } catch (StockAvailabilityException $e) {
-            logger()->error($e->getMessage());
+            if ($e instanceof StockAvailabilityException) {
+                return response()->json($e->toResponse(), 400);
+            }
 
             return response()->json([
                 'status' => false,
@@ -152,14 +147,14 @@ class DraftOrderController extends Controller
     //     ]);
     // }
 
-    public function update(DraftOrderRequest $request, DeleteOrderIfNoLineItemFound $deleteOrderIfNoLineItemFound)
+    public function update(DraftOrderRequest $request, DeleteDraftOrder $deleteDraftOrder)
     {
         $validated = $request->validated();
         try {
             $customerId = $validated['customerId'];
             $lineItems = $validated['lineItems'] ?? [];
             if (empty($lineItems)) {
-                $deleteOrderIfNoLineItemFound->execute($customerId);
+                $deleteDraftOrder->execute($customerId);
 
                 return response()->json([
                     'error' => false,
@@ -186,15 +181,11 @@ class DraftOrderController extends Controller
                 'error' => $result['error'],
                 'message' => $result['message'],
             ]);
-        } catch (DraftOrderException $e) {
+        } catch (DraftOrderException|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
-
-            return response()->json([
-                'error' => true,
-                'message' => $e->getMessage(),
-            ], 400);
-        } catch (StockAvailabilityException $e) {
-            logger()->error($e->getMessage());
+            if ($e instanceof StockAvailabilityException) {
+                return response()->json($e->toResponse(), 400);
+            }
 
             return response()->json([
                 'status' => false,
