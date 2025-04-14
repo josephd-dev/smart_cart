@@ -299,12 +299,6 @@ class Client
                     }
                 }
                 totalTax
-                paymentTerms {
-                    id
-                    dueInDays
-                    overdue
-                    paymentTermsName
-                }
                 customer {
                     id
                     email
@@ -319,10 +313,6 @@ class Client
                     amountSpent {
                         amount
                         currencyCode
-                    }
-                    lastOrder {
-                        id
-                        name
                     }
                     note
                     verifiedEmail
@@ -423,7 +413,7 @@ class Client
             'input' => $draftOrder,
         ];
 
-        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.draftOrderCreate');
     }
 
     public function updateDraftOrder(string $orderId, array $draftOrder): array
@@ -613,8 +603,19 @@ class Client
 
     public function getProductVariant(string $variantId): array
     {
-        $response = $this->http->get("/variants/{$variantId}.json")->json();
+        $query = '
+          query GetProductVariant($id: ID!) {
+            productVariant(id: $id) {
+                id
+                title
+                inventoryQuantity
+            }
+        }
+        ';
+        $variables = [
+            'id' => $variantId,
+        ];
 
-        return $response['variant'];
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.productVariant');
     }
 }

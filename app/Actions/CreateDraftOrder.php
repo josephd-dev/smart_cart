@@ -2,7 +2,7 @@
 
 namespace App\Actions;
 
-use App\Models\Setting;
+use App\Models\Customer;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
 
@@ -10,10 +10,9 @@ class CreateDraftOrder
 {
     public function __construct(private Client $shopify) {}
 
-    public function execute(array $lineItemsData, array $customer, array $variantInventories = []): DraftOrder
+    public function execute(array $lineItemsData, Customer $customer, array $variantInventories = []): DraftOrder
     {
         $lineItems = [];
-
         foreach ($lineItemsData as $lineItem) {
             foreach ($variantInventories as $variantInventory) {
                 if ($lineItem['variantId'] !== $variantInventory['variant_id']) {
@@ -26,11 +25,10 @@ class CreateDraftOrder
                 ];
             }
         }
-        $setting = Setting::first();
-        $customerLvl = $customer['lvlFound'];
-        $tag = $setting->$customerLvl;
+
+        $tag = (int) $customer->getCustomerLevelSetting();
         $draftOrder = [
-            'purchasingEntity' => ['customerId' => $customer['id']],
+            'purchasingEntity' => ['customerId' => $customer->shopify_id],
             'lineItems' => $lineItems,
             'tags' => 'smart_cart',
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
@@ -40,10 +38,10 @@ class CreateDraftOrder
         $shopifyDraftOrder = $this->shopify->createDraftOrder($draftOrder);
 
         return DraftOrder::create([
-            'order_id' => $shopifyDraftOrder['data']['draftOrderCreate']['draftOrder']['id'],
-            'customer_shopify_id' => $customer['id'],
+            'order_id' => $shopifyDraftOrder['draftOrder']['id'],
+            'customer_shopify_id' => $customer->shopify_id,
             'status' => 'draft',
-            'tag' => $customerLvl,
+            'tag' => $customer->level,
         ]);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Actions;
 
-use App\Models\Setting;
+use Carbon\Carbon;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
 
@@ -10,13 +10,22 @@ class UpdateDraftOrder
 {
     public function __construct(private Client $shopify) {}
 
-    public function execute(array $lineItemsData, array $customer, DraftOrder $customerDraftOrder, array $variantInventories = []): void
+    public function execute(array $lineItemsData, array $shopifyDraftOrder, DraftOrder $customerDraftOrder, array $variantInventories = []): void
     {
         $lineItems = [];
         foreach ($lineItemsData as $lineItem) {
             $finalQuantity = $lineItem['qty'];
-            if (isset($lineItem['applied_discount']['amountSet'])) {
-                unset($lineItem['applied_discount']['amountSet']);
+
+            if (isset($lineItem['applied_discount'])) {
+                $applied = $lineItem['applied_discount'];
+                unset($applied['amountSet']);
+
+                $lineItem['applied_discount'] = [
+                    'description' => '',
+                    'value' => (float) $applied['value'],
+                    'valueType' => strtoupper($applied['valueType']),
+                    'title' => $applied['title'],
+                ];
             }
 
             foreach ($variantInventories as $variantInventory) {
@@ -39,7 +48,6 @@ class UpdateDraftOrder
                     }
                     break;
                 }
-
             }
             $lineItems[] = [
                 'variantId' => $lineItem['variantId'],
@@ -47,13 +55,17 @@ class UpdateDraftOrder
                 'appliedDiscount' => $lineItem['applied_discount'] ?? null,
             ];
         }
-        $setting = Setting::first();
-        $customerLvl = $customer['lvlFound'];
-        $tag = $setting->$customerLvl;
         $draftOrder = [
             'lineItems' => $lineItems,
             'allowDiscountCodesInCheckout' => true,
         ];
+
+        $expirationDate = $shopifyDraftOrder['reserveInventoryUntil'] ? Carbon::parse($shopifyDraftOrder['reserveInventoryUntil']) : null;
+        $now = Carbon::now();
+
+        if ($expirationDate === null || $expirationDate < $now) {
+            $draftOrder['reserveInventoryUntil'] = null;
+        }
         $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
     }
 }

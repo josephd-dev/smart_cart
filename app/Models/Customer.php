@@ -16,4 +16,20 @@ class Customer extends Model
         'facebook_name',
         'level',
     ];
+
+    public function getCustomerLevelSetting(): ?int
+    {
+        $setting = Setting::first();
+
+        if (! $this->level || ! isset($setting->{$this->level})) {
+            return null;
+        }
+
+        return $setting->{$this->level};
+    }
+
+    public function hasLevelSetting(): bool
+    {
+        return $this->getCustomerLevelSetting() !== null;
+    }
 }
