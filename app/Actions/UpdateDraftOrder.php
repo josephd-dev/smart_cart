@@ -64,10 +64,15 @@ class UpdateDraftOrder
                 'variantId' => $lineItem['variantId'],
                 'quantity' => $finalQuantity,
                 'appliedDiscount' => $lineItem['applied_discount'] ?? null,
+                'name' => $lineItem['name'] ?? $lineItem['product_name'] ?? 'Default Title',
             ];
         }
         $draftOrder = [
-            'lineItems' => $lineItems,
+            'lineItems' => array_map(function ($item) {
+                unset($item['name']);
+
+                return $item;
+            }, $lineItems),
             'allowDiscountCodesInCheckout' => true,
         ];
 

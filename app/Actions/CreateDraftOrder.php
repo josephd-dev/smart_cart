@@ -21,6 +21,7 @@ class CreateDraftOrder
                 }
                 $availableQty = $variantInventory['inventory_quantity'];
                 $lineItems[] = [
+                    'name' => $lineItem['name'],
                     'variantId' => $lineItem['variantId'],
                     'quantity' => $availableQty < $lineItem['qty'] ? $availableQty : $lineItem['qty'],
                 ];
@@ -30,7 +31,11 @@ class CreateDraftOrder
         $tag = (int) $customer->getCustomerLevelSetting();
         $draftOrder = [
             'purchasingEntity' => ['customerId' => $customer->shopify_id],
-            'lineItems' => $lineItems,
+            'lineItems' => array_map(function ($item) {
+                unset($item['name']);
+
+                return $item;
+            }, $lineItems),
             'tags' => 'smart_cart',
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
             'allowDiscountCodesInCheckout' => true,
@@ -44,7 +49,7 @@ class CreateDraftOrder
             'status' => 'draft',
             'tag' => $customer->level,
         ]);
-        event(new DraftOrderCreated($newDraftOrder, $lineItems));
+        event(new DraftOrderCreated($newDraftOrder, $lineItemsData));
 
         return $newDraftOrder;
     }
