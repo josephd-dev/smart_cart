@@ -48,4 +48,11 @@ class DraftOrderRequest extends FormRequest
 
         return Customer::where('shopify_id', $customerGid)->first();
     }
+
+    public function validCustomer(): bool
+    {
+        $customer = $this->getCustomer();
+
+        return $customer !== null && $customer->level;
+    }
 }

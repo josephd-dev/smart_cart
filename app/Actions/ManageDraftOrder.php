@@ -2,9 +2,9 @@
 
 namespace App\Actions;
 
+use Exception;
 use App\Models\Customer;
 use App\Models\DraftOrder;
-use App\Exceptions\DraftOrderException;
 
 class ManageDraftOrder
 {
@@ -17,7 +17,7 @@ class ManageDraftOrder
     /**
      * Create or update a draft order based on customer and line item status.
      */
-    public function execute(array $lineItems, ?DraftOrder $localDraftOrder, ?array $shopifyDraftOrder, Customer $customer): array
+    public function execute(array $lineItems, ?DraftOrder $localDraftOrder, ?array $shopifyDraftOrder, Customer $customer): void
     {
         $inventoryCheck = $this->validateInventory->execute($lineItems, $shopifyDraftOrder);
         $inventories = $inventoryCheck['inventories'];
@@ -26,24 +26,18 @@ class ManageDraftOrder
             try {
                 $this->updateDraftOrder->execute($lineItems, $shopifyDraftOrder, $localDraftOrder, $inventories);
 
-                return [
-                    'error' => false,
-                    'message' => 'Draft Order updated successfully',
-                ];
+                return;
             } catch (\Throwable $e) {
-                throw new DraftOrderException('Failed to update draft order. '.$e->getMessage());
+                throw new Exception('Failed to update draft order. '.$e->getMessage());
             }
         }
 
         try {
             $this->createDraftOrder->execute($lineItems, $customer, $inventories);
 
-            return [
-                'error' => false,
-                'message' => 'Draft Order created successfully',
-            ];
+            return;
         } catch (\Throwable $e) {
-            throw new DraftOrderException('Failed to create draft order. '.$e->getMessage());
+            throw new Exception('Failed to create draft order. '.$e->getMessage());
         }
     }
 }

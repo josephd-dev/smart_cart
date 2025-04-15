@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Exception;
 use Carbon\Carbon;
 use App\Models\Customer;
 use App\Models\DraftOrder;
@@ -77,19 +78,27 @@ class DraftOrderController extends Controller
     {
         try {
             $customer = $request->getCustomer();
-            if (! $customer || ! $customer->level) {
+            if (! $request->validCustomer()) {
                 return response()->json([
                     'error' => true,
                     'message' => 'You cannot reserve items.',
                 ]);
             }
+
             $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->first();
-            $shopifyDraftOrder = $existingDraftOrder ? $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id) : null;
-            $result = $this->manageDraftOrder->execute($request->lineItems, $existingDraftOrder, $shopifyDraftOrder, $customer);
+            if ($existingDraftOrder) {
+                $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id);
+
+                $message = 'Draft order updated successfully.';
+            } else {
+                $shopifyDraftOrder = null;
+                $message = 'Draft order created successfully.';
+            }
+            $this->manageDraftOrder->execute($request->lineItems, $existingDraftOrder, $shopifyDraftOrder, $customer);
 
             return response()->json([
-                'error' => $result['error'],
-                'message' => $result['message'],
+                'error' => false,
+                'message' => $message,
             ]);
         } catch (DraftOrderException|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
@@ -121,23 +130,30 @@ class DraftOrderController extends Controller
             }
 
             $customer = $request->getCustomer();
-            if (! $customer || ! $customer->level) {
+            if (! $request->validCustomer()) {
                 return response()->json([
                     'error' => true,
-                    'message' => 'You cannot reserve items',
+                    'message' => 'You cannot reserve items.',
                 ]);
             }
 
             $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->first();
-            $shopifyDraftOrder = $existingDraftOrder ? $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id) : null;
+            if ($existingDraftOrder) {
+                $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id);
 
-            $result = $this->manageDraftOrder->execute($lineItems, $existingDraftOrder, $shopifyDraftOrder, $customer);
+                $message = 'Draft order updated successfully.';
+            } else {
+                $shopifyDraftOrder = null;
+                $message = 'Draft order created successfully.';
+            }
+            $this->manageDraftOrder->execute($request->lineItems, $existingDraftOrder, $shopifyDraftOrder, $customer);
 
             return response()->json([
-                'error' => $result['error'],
-                'message' => $result['message'],
+                'error' => false,
+                'message' => $message,
             ]);
-        } catch (DraftOrderException|StockAvailabilityException $e) {
+
+        } catch (Exception|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
             if ($e instanceof StockAvailabilityException) {
                 return response()->json($e->toResponse(), 400);
