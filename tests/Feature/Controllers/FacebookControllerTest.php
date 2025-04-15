@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Controllers;
 
-use App\Models\FacebookCustomer;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use App\Models\Customer;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class FacebookControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function testSaveCustomerFacebookDetails(): void
+    public function test_save_customer_facebook_details(): void
     {
         $customerId = fake()->randomNumber(9);
         Http::fake([
@@ -30,7 +30,7 @@ class FacebookControllerTest extends TestCase
         ]);
     }
 
-    public function testSaveCustomerFacebookDetailsWithNameOnly(): void
+    public function test_save_customer_facebook_details_with_name_only(): void
     {
         $customerId = fake()->randomNumber(9);
 
@@ -47,9 +47,9 @@ class FacebookControllerTest extends TestCase
         ]);
     }
 
-    public function testUpdateCustomerFacebookDetails(): void
+    public function test_update_customer_facebook_details(): void
     {
-        $customerFacebookDetails = FacebookCustomer::factory([
+        $customerFacebookDetails = Customer::factory([
             'shopify_id' => fake()->randomNumber(9),
         ])->create();
 

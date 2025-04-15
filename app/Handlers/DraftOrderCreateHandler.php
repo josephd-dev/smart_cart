@@ -3,12 +3,14 @@
 namespace App\Handlers;
 
 use App\Models\DraftOrder;
-use App\Models\ActivityLog;
+use App\Events\AdminCreatedDraftOrder;
 use App\Actions\CheckSmartCartTagFound;
 use App\Actions\UpdateDraftOrderReserveTime;
 
 class DraftOrderCreateHandler
 {
+    public function __construct(private CheckSmartCartTagFound $checkSmartCartTagFound, private UpdateDraftOrderReserveTime $updateDraftOrderReserveTime) {}
+
     public function handle(string $shopName, array $order): void
     {
         $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])
@@ -17,8 +19,7 @@ class DraftOrderCreateHandler
         if ($orderExists) {
             return;
         }
-        $checkSmartCartTagFound = app(CheckSmartCartTagFound::class);
-        if (! $checkSmartCartTagFound->execute($order['tags'])) {
+        if (! $this->checkSmartCartTagFound->execute($order['tags'])) {
             return;
         }
 
@@ -44,28 +45,11 @@ class DraftOrderCreateHandler
                 'tag' => $lvlFound,
             ]);
 
-            $updateDraftOrderReserveTime = app(UpdateDraftOrderReserveTime::class);
-            $updateDraftOrderReserveTime->execute($draftOrder);
+            $this->updateDraftOrderReserveTime->execute($draftOrder);
 
-            $message = 'Admin has create order # '.$order['admin_graphql_api_id'].' for customer  '.$order['customer']['first_name'].' '.$order['customer']['last_name'].'. Reserved '.count($order['line_items']).' products';
-
-            ActivityLog::create([
-                'performer' => 'admin',
-                'verb' => 'create',
-                'message' => $message,
-                'customer_id' => $order['customer']['id'],
-                'order_id' => $order['admin_graphql_api_id'],
-            ]);
+            event(new AdminCreatedDraftOrder($draftOrder, $order));
 
             return;
         }
-
-        ActivityLog::create([
-            'performer' => 'admin',
-            'verb' => 'not create',
-            'message' => 'Order '.$order['admin_graphql_api_id'].' not create in app customer lvl not found',
-            'customer_id' => $order['customer']['id'],
-            'order_id' => $order['admin_graphql_api_id'],
-        ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Clients\Shopify\Client;
+use App\Exceptions\StockAvailabilityException;
 
 class ValidateDraftOrderInventory
 {
@@ -31,11 +32,7 @@ class ValidateDraftOrderInventory
                         if ($requestedQty > $existingQty && $stockLeft <= 0) {
                             $productName = $existingItem['node']['title'];
 
-                            return [
-                                'status' => false,
-                                'error' => true,
-                                'message' => "Product '{$productName}' is out of stock.",
-                            ];
+                            throw new StockAvailabilityException("Product '{$productName}' is out of stock.", $lineItem);
                         }
                     }
                 }

@@ -2,8 +2,8 @@
 
 namespace App\Actions;
 
+use App\Models\Customer;
 use App\Clients\Shopify\Client;
-use App\Models\FacebookCustomer;
 use Symfony\Component\Console\Helper\ProgressBar;
 
 class SyncCustomers
@@ -15,7 +15,7 @@ class SyncCustomers
         $customers = $this->shopify->getCustomerIdsWithFacebookNames();
         foreach ($customers as $customer) {
             $progressBar?->advance();
-            FacebookCustomer::updateOrCreate(['shopify_id' => $customer['id']], ['name' => $customer['facebook_name']]);
+            Customer::updateOrCreate(['shopify_id' => $customer['id']], ['name' => $customer['facebook_name']]);
         }
         $progressBar?->finish();
     }

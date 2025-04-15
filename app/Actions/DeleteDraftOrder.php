@@ -6,7 +6,7 @@ use App\Models\DraftOrder;
 use App\Models\ActivityLog;
 use App\Clients\Shopify\Client;
 
-class DeleteOrderIfNoLineItemFound
+class DeleteDraftOrder
 {
     public function __construct(private Client $shopify) {}
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Customer;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DraftOrderRequest extends FormRequest
@@ -14,7 +15,7 @@ class DraftOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customerId' => ['required'],
+            'customerId' => ['required', 'string'],
             'lineItems' => ['required', 'array'],
             'lineItems.*.variantId' => ['required'],
             'lineItems.*.name' => ['required', 'string'],
@@ -34,5 +35,24 @@ class DraftOrderRequest extends FormRequest
             'lineItems.*.qty.required' => 'Each line item must have a quantity.',
             'lineItems.*.qty.numeric' => 'Quantity must be a number.',
         ];
+    }
+
+    public function getCustomerGid(): string
+    {
+        return 'gid://shopify/Customer/'.$this->customerId;
+    }
+
+    public function getCustomer(): ?Customer
+    {
+        $customerGid = $this->getCustomerGid();
+
+        return Customer::where('shopify_id', $customerGid)->first();
+    }
+
+    public function validCustomer(): bool
+    {
+        $customer = $this->getCustomer();
+
+        return $customer !== null && $customer->level;
     }
 }

@@ -5,10 +5,15 @@ namespace App\Listeners;
 use App\Models\ActivityLog;
 use App\Events\DraftOrderCreated;
 use App\Events\DraftOrderUpdated;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Broadcasting\InteractsWithSockets;
 
-class CreateActivityLogs implements ShouldQueue
+class CreateReservedActivityLogs implements ShouldQueue
 {
+    use Dispatchable, InteractsWithSockets, SerializesModels;
+
     /**
      * Handle the event.
      */
@@ -25,6 +30,14 @@ class CreateActivityLogs implements ShouldQueue
                 'order_id' => $event->draftOrder->order_id,
                 'message' => $message,
             ]);
+        } else {
+            ActivityLog::create([
+                'performer' => 'customer',
+                'verb' => 'updated',
+                'customer_id' => $event->draftOrder->customer_shopify_id,
+                'order_id' => $event->draftOrder->order_id,
+                'message' => $message,
+            ]);
         }
     }
 
@@ -33,8 +46,10 @@ class CreateActivityLogs implements ShouldQueue
         $message = 'Customer '.$customerName.' has reserved the following products: ';
         $itemDetails = [];
         foreach ($lineItems as $lineItem) {
-            $itemDetails[] = $lineItem['name'] === 'Default Title' ? $lineItem['product_name'] : $lineItem['name'].' (Qty: '.$lineItem['qty'].')';
-            $itemDetails[] = 'Default Title';
+            $name = $lineItem['name'] === 'Default Title' ? $lineItem['product_name'] : $lineItem['name'];
+            $qty = ($lineItem && isset($lineItem['qty'])) ? $lineItem['qty'] : $lineItem['quantity'];
+            $itemDetails[] = "$name (Qty: $qty)";
+
         }
 
         $message .= implode('<br/> ', $itemDetails);

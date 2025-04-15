@@ -5,15 +5,26 @@ namespace App\Actions;
 use Carbon\Carbon;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
+use App\Events\DraftOrderUpdated;
 
 class UpdateDraftOrder
 {
-    public function __construct(private Client $shopify) {}
+    public function __construct(
+        private Client $shopify,
+        private MergeDraftOrderLineItems $mergeLineItems,
+        private DeleteDraftOrder $deleteDraftOrder
+    ) {}
 
     public function execute(array $lineItemsData, array $shopifyDraftOrder, DraftOrder $customerDraftOrder, array $variantInventories = []): void
     {
+        $mergedItems = $this->mergeLineItems->execute($shopifyDraftOrder['lineItems']['edges'], $lineItemsData);
+        if (empty($mergedItems)) {
+            $this->deleteDraftOrder->execute($customerDraftOrder->customer_shopify_id);
+
+            return;
+        }
         $lineItems = [];
-        foreach ($lineItemsData as $lineItem) {
+        foreach ($mergedItems as $lineItem) {
             $finalQuantity = $lineItem['qty'];
 
             if (isset($lineItem['applied_discount'])) {
@@ -53,10 +64,15 @@ class UpdateDraftOrder
                 'variantId' => $lineItem['variantId'],
                 'quantity' => $finalQuantity,
                 'appliedDiscount' => $lineItem['applied_discount'] ?? null,
+                'name' => $lineItem['name'] ?? $lineItem['product_name'] ?? 'Default Title',
             ];
         }
         $draftOrder = [
-            'lineItems' => $lineItems,
+            'lineItems' => array_map(function ($item) {
+                unset($item['name']);
+
+                return $item;
+            }, $lineItems),
             'allowDiscountCodesInCheckout' => true,
         ];
 
@@ -67,5 +83,7 @@ class UpdateDraftOrder
             $draftOrder['reserveInventoryUntil'] = null;
         }
         $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
+
+        event(new DraftOrderUpdated($customerDraftOrder, $lineItems));
     }
 }
