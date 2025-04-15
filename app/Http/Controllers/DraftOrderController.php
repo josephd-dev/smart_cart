@@ -76,7 +76,7 @@ class DraftOrderController extends Controller
     public function create(DraftOrderRequest $request)
     {
         try {
-            $customer = Customer::where('shopify_id', $request->getCustomerGid())->first();
+            $customer = $request->getCustomer();
             if (! $customer || ! $customer->level) {
                 return response()->json([
                     'error' => true,
@@ -120,9 +120,7 @@ class DraftOrderController extends Controller
                 ]);
             }
 
-            $customerGid = 'gid://shopify/Customer/'.$customerId;
-            $customer = Customer::where('shopify_id', $customerGid)->first();
-
+            $customer = $request->getCustomer();
             if (! $customer || ! $customer->level) {
                 return response()->json([
                     'error' => true,
@@ -130,7 +128,7 @@ class DraftOrderController extends Controller
                 ]);
             }
 
-            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customerGid)->first();
+            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->first();
             $shopifyDraftOrder = $existingDraftOrder ? $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id) : null;
 
             $result = $this->manageDraftOrder->execute($lineItems, $existingDraftOrder, $shopifyDraftOrder, $customer);

@@ -36,7 +36,7 @@ class ManageDraftOrder
         }
 
         try {
-            $newDraftOrder = $this->createDraftOrder->execute($lineItems, $customer, $inventories);
+            $this->createDraftOrder->execute($lineItems, $customer, $inventories);
 
             return [
                 'error' => false,

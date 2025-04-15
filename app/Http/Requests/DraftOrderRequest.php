@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Customer;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DraftOrderRequest extends FormRequest
@@ -39,5 +40,12 @@ class DraftOrderRequest extends FormRequest
     public function getCustomerGid(): string
     {
         return 'gid://shopify/Customer/'.$this->customerId;
+    }
+
+    public function getCustomer(): ?Customer
+    {
+        $customerGid = $this->getCustomerGid();
+
+        return Customer::where('shopify_id', $customerGid)->first();
     }
 }
