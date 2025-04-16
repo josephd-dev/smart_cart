@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Exception;
 use App\Models\Customer;
 use App\Models\DraftOrder;
 use Illuminate\Http\Request;
