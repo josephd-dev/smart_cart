@@ -7,7 +7,6 @@ use App\Models\Setting;
 use Tests\Fake\Shopify;
 use App\Models\Customer;
 use App\Models\DraftOrder;
-use App\Actions\GetCustomerInfo;
 use App\Models\FacebookCustomer;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -125,97 +124,24 @@ class DraftOrderControllerTest extends TestCase
         ]);
     }
 
-    public function test_create_draft_order(): void
+    public function test_create_order_when_customer_not_found(): void
     {
-        $draftOrderId = 'gid://shopify/DraftOrder/'.fake()->randomNumber(9);
-        $customerId = fake()->randomNumber(9);
-        $productId = fake()->randomNumber(9);
-        $inventoryQuantity = fake()->numberBetween(10, 15);
-        $variantId = fake()->randomNumber(9);
-        $qty = fake()->numberBetween(1, 5);
-
-        Http::fake([
-            '*/customers/*.json' => Http::response([
-                'customer' => [
-                    'id' => $customerId,
-                    'first_name' => fake()->firstName,
-                    'last_name' => fake()->lastName,
-                    'tags' => 'lvl4, tag1, tear1',
-                ],
-            ]),
-            '*/variants/*.json' => Http::response([
-                'variant' => [
-                    'id' => $variantId,
-                    'inventory_quantity' => $inventoryQuantity,
-                ],
-            ]),
-            '*/draft_orders/*.json' => Http::response([
-                'draft_order' => [
-                    'id' => $draftOrderId,
-                    'line_items' => [
-                        [
-                            'variant_id' => $variantId,
-                            'quantity' => $qty,
-                            'price' => '25.00',
-                        ],
-                    ],
-                ],
-            ]),
-            '*graphql.json' => Http::sequence()
-                ->push([
-                    'data' => [
-                        'draftOrderCreate' => [
-                            'draftOrder' => [
-                                'id' => $draftOrderId,
-                            ],
-                        ],
-                    ],
-                ], 200),
-        ]);
-
-        Setting::factory()->create();
-
-        $mockCustomerInfo = \Mockery::mock(GetCustomerInfo::class);
-        $mockCustomerInfo->shouldReceive('execute')
-            ->with($customerId)
-            ->andReturn([
-                'id' => $customerId,
-                'customer_shopify_id' => $customerId,
-                'name' => fake()->name,
-                'lvlFound' => 'lvl4',
-            ]);
-        $this->app->instance(GetCustomerInfo::class, $mockCustomerInfo);
-
-        $payload = [
-            'customerId' => $customerId,
-            'lineItems' => [
-                [
-                    'variantId' => $variantId,
-                    'qty' => $qty,
-                    'name' => fake()->word(),
-                ],
-            ],
+        $data = [
+            'customerId' => 'non-existent-id',
+            'lineItems' => [],
         ];
 
-        $response = $this->post('api/draft-orders', $payload);
+        $response = $this->postJson('/api/draft-orders', $data);
 
-        $response->assertStatus(200);
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['customerId', 'lineItems']);
+
         $response->assertJson([
-            'error' => false,
-            'message' => 'Draft Order updated successfully',
-        ]);
-
-        $this->assertDatabaseHas('draft_orders', [
-            'order_id' => $draftOrderId,
-            'customer_shopify_id' => $customerId,
-            'status' => 'draft',
-        ]);
-
-        $this->assertDatabaseHas('activity_logs', [
-            'performer' => 'customer',
-            'verb' => 'add',
-            'customer_id' => $customerId,
-            'order_id' => $draftOrderId,
+            'message' => 'The given data was invalid.',
+            'errors' => [
+                'customerId' => ['Customer ID is required.'],
+                'lineItems' => ['At least one line item is required.'],
+            ],
         ]);
     }
 

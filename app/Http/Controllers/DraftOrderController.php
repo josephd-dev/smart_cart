@@ -9,7 +9,6 @@ use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
 use App\Actions\DeleteDraftOrder;
 use App\Actions\ManageDraftOrder;
-use App\Exceptions\DraftOrderException;
 use App\Http\Requests\DraftOrderRequest;
 use App\Exceptions\StockAvailabilityException;
 
@@ -100,7 +99,7 @@ class DraftOrderController extends Controller
                 'error' => false,
                 'message' => $message,
             ]);
-        } catch (DraftOrderException|StockAvailabilityException $e) {
+        } catch (Exception|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
             if ($e instanceof StockAvailabilityException) {
                 return response()->json($e->toResponse(), 400);

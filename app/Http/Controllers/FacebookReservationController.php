@@ -7,7 +7,6 @@ use App\Models\DraftOrder;
 use Illuminate\Http\Request;
 use App\Clients\Shopify\Client;
 use App\Actions\ManageDraftOrder;
-use App\Exceptions\DraftOrderException;
 use App\Exceptions\StockAvailabilityException;
 
 class FacebookReservationController extends Controller
@@ -47,7 +46,7 @@ class FacebookReservationController extends Controller
                 'message' => $message,
                 'image_url' => $productDetails['featuredImage']['url'],
             ]);
-        } catch (DraftOrderException|StockAvailabilityException $e) {
+        } catch (Exception|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
             if ($e instanceof StockAvailabilityException) {
                 return response()->json($e->toResponse(), 400);
