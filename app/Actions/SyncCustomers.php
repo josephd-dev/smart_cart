@@ -15,7 +15,23 @@ class SyncCustomers
         $customers = $this->shopify->getCustomerIdsWithFacebookNames();
         foreach ($customers as $customer) {
             $progressBar?->advance();
-            Customer::updateOrCreate(['shopify_id' => $customer['id']], ['name' => $customer['facebook_name']]);
+
+            $tags = array_map('trim', $customer['tags']);
+            $lvlFound = null;
+            $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
+
+            foreach ($tags as $tag) {
+                if (in_array($tag, $levels)) {
+                    $lvlFound = $tag;
+                    break;
+                }
+            }
+            $customer['level'] = $lvlFound;
+            Customer::updateOrCreate(['shopify_id' => $customer['id'],
+            ], ['facebook_name' => $customer['facebook_name'],
+                'shopify_name' => $customer['firstName'].' '.$customer['lastName'],
+                'level' => $customer['level'] ?? null,
+            ]);
         }
         $progressBar?->finish();
     }
