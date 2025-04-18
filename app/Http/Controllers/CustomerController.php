@@ -18,21 +18,19 @@ class CustomerController extends Controller
             'id' => ['nullable', 'int'],
             'name' => ['nullable', 'string'],
         ]);
-
         $facebookCustomer = Customer::query()
             ->when($request->filled('shopify_id'), function ($query) use ($request) {
                 $shopifyGid = 'gid://shopify/Customer/'.$request->input('shopify_id');
 
                 return $query->where('shopify_id', $shopifyGid);
             })
-            ->when($request->filled('id'), function ($query, $id) {
-                return $query->where('id', $id);
+            ->when($request->filled('id'), function ($query) use ($request) {
+                return $query->where('id', $request->input('id'));
             })
-            ->when($request->filled('name'), function ($query, $name) {
-                return $query->where('facebook_name', $name);
+            ->when($request->filled('name'), function ($query) use ($request) {
+                return $query->where('facebook_name', $request->input('name'));
             })
             ->first();
-
         if (! $facebookCustomer) {
             return response()->json([
                 'error' => true,
@@ -42,7 +40,7 @@ class CustomerController extends Controller
 
         return response()->json([
             'error' => false,
-            'data' => $facebookCustomer->only(['id', 'name', 'shopify_id']),
+            'data' => $facebookCustomer->only(['id', 'facebook_name', 'shopify_id']),
         ]);
     }
 
