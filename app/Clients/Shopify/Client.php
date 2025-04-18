@@ -64,7 +64,7 @@ class Client
             }
         }';
         $variables = [
-            'id' => "gid://shopify/Customer/{$customerId}",
+            'id' => $customerId,
         ];
 
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.customer');
