@@ -23,6 +23,7 @@ class ManageDraftOrder
         $inventories = $inventoryCheck['inventories'];
 
         if ($shopifyDraftOrder) {
+            \info('Shopify draft order exist for customer: '.$customer->shopify_id);
             try {
                 $this->updateDraftOrder->execute($lineItems, $shopifyDraftOrder, $localDraftOrder, $inventories);
 

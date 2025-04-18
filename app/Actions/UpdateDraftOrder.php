@@ -18,6 +18,7 @@ class UpdateDraftOrder
     public function execute(array $lineItemsData, array $shopifyDraftOrder, DraftOrder $customerDraftOrder, array $variantInventories = []): void
     {
         $mergedItems = $this->mergeLineItems->execute($shopifyDraftOrder['lineItems']['edges'], $lineItemsData);
+        \info('Merged items: ', $mergedItems);
         if (empty($mergedItems)) {
             $this->deleteDraftOrder->execute($customerDraftOrder->customer_shopify_id);
 
