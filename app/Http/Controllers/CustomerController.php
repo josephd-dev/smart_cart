@@ -40,7 +40,7 @@ class CustomerController extends Controller
 
         return response()->json([
             'error' => false,
-            'data' => $facebookCustomer->only(['id', 'name', 'shopify_id']),
+            'data' => $facebookCustomer->only(['id', 'facebook_name', 'shopify_id']),
         ]);
     }
 
