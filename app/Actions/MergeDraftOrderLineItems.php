@@ -6,6 +6,8 @@ class MergeDraftOrderLineItems
 {
     public function execute(array $existingLineItems, array $newLineItems): array
     {
+        \info('Existing line items: ', $existingLineItems);
+        \info('New line items: ', $newLineItems);
         // Step 1: Map existing items
         $existingMap = [];
         foreach ($existingLineItems as $edge) {
