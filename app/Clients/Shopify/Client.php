@@ -375,6 +375,9 @@ class Client
                 customers(first: 250 {$afterCursor}) {
                     nodes {
                         id
+                        firstName
+                        lastName
+                        tags
                         metafield(namespace:\"custom\" key:\"facebook_name\") {
                             value
                         }
@@ -386,10 +389,9 @@ class Client
                 }
             }";
             $res = $this->http->post('/graphql.json', ['query' => $query])->json('data.customers');
-
             $afterCursor = "after: \"{$res['pageInfo']['endCursor']}\"";
             foreach ($res['nodes'] as $customer) {
-                yield ['id' => filter_var($customer['id'], FILTER_SANITIZE_NUMBER_INT), 'facebook_name' => $customer['metafield']['value'] ?? null];
+                yield ['id' => $customer['id'], 'facebook_name' => $customer['metafield']['value'] ?? null, 'tags' => $customer['tags'], 'firstName' => $customer['firstName'], 'lastName' => $customer['lastName']];
             }
         } while ($res['pageInfo']['hasNextPage']);
     }
