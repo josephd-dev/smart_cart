@@ -22,14 +22,16 @@ class FacebookReservationController extends Controller
 
         try {
             $productGid = 'gid://shopify/Product/'.$request->product_id;
+            \info('Reserving product from facebook', ['product_id' => $productGid]);
             $productDetails = $this->shopify->getProduct($productGid);
             $lineItems = [[
                 'variantId' => $productDetails['variants']['nodes'][0]['id'],
                 'qty' => 1,
                 'name' => $productDetails['variants']['nodes'][0]['title'],
                 'product_name' => $productDetails['title'],
+                'add' => true,
             ]];
-            $existingDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->where('status', 'draft')->first();
+            $existingDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->where('status', 'draft')->latest()->first();
 
             $shopifyDraftOrder = $existingDraftOrder
                 ? $this->shopify->getDraftOrder($existingDraftOrder->order_id)
@@ -50,14 +52,14 @@ class FacebookReservationController extends Controller
         } catch (Exception|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
             if ($e instanceof StockAvailabilityException) {
-                return response()->json($e->toResponse(), 400);
+                return response()->json($e->toResponse(), 200);
             }
 
             return response()->json([
                 'status' => false,
                 'error' => true,
                 'message' => $e->getMessage(),
-            ], 400);
+            ]);
         } catch (\Throwable $e) {
             logger()->error($e->getMessage());
 

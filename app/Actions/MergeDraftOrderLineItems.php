@@ -6,8 +6,6 @@ class MergeDraftOrderLineItems
 {
     public function execute(array $existingLineItems, array $newLineItems): array
     {
-        \info('Existing line items: ', $existingLineItems);
-        \info('New line items: ', $newLineItems);
         // Step 1: Map existing items
         $existingMap = [];
         foreach ($existingLineItems as $edge) {
@@ -33,6 +31,7 @@ class MergeDraftOrderLineItems
                 'name' => $item['name'] ?? '',
                 'product_name' => $item['product_name'] ?? '',
                 'applied_discount' => $item['applied_discount'] ?? null,
+                'add' => $item['add'] ?? null,
             ];
         }
 
@@ -47,7 +46,7 @@ class MergeDraftOrderLineItems
                     // Update quantity
                     $finalMap[$variantId] = [
                         'variantId' => $variantId,
-                        'qty' => $newQty,
+                        'qty' => $newMap[$variantId]['add'] ? $newQty + $existingItem['qty'] : $newQty,
                         'currentQuantity' => $existingItem['qty'],
                         'name' => $existingItem['name'],
                         'price' => $existingItem['price'],

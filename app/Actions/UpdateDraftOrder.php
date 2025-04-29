@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use Exception;
 use Carbon\Carbon;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
@@ -25,6 +26,8 @@ class UpdateDraftOrder
             return;
         }
         $lineItems = [];
+        $expirationDate = $shopifyDraftOrder['reserveInventoryUntil'] ? Carbon::parse($shopifyDraftOrder['reserveInventoryUntil']) : null;
+        $now = Carbon::now();
         foreach ($mergedItems as $lineItem) {
             $finalQuantity = $lineItem['qty'];
 
@@ -45,6 +48,9 @@ class UpdateDraftOrder
                     $availableQty = $variantInventory['inventory_quantity'];
                     $newQuantity = $lineItem['qty'];
                     $currentQty = $lineItem['currentQuantity'] ?? 0;
+                    if ($expirationDate === null || $expirationDate < $now && $newQuantity > $currentQty) {
+                        throw new Exception('Your timer has expired. Please reset your cart.');
+                    }
 
                     if ($newQuantity < $currentQty) {
                         $finalQuantity = $newQuantity;
@@ -76,10 +82,6 @@ class UpdateDraftOrder
             }, $lineItems),
             'allowDiscountCodesInCheckout' => true,
         ];
-
-        $expirationDate = $shopifyDraftOrder['reserveInventoryUntil'] ? Carbon::parse($shopifyDraftOrder['reserveInventoryUntil']) : null;
-        $now = Carbon::now();
-
         if ($expirationDate === null || $expirationDate < $now) {
             $draftOrder['reserveInventoryUntil'] = null;
         }

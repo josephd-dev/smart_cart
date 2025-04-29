@@ -13,7 +13,7 @@ class DeleteDraftOrder
     public function execute(string $customerId): void
     {
 
-        $customerDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customerId)->first();
+        $customerDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customerId)->latest()->first();
 
         $this->shopify->deleteDraftOrder($customerDraftOrder->order_id);
         $customerDraftOrder->delete();
