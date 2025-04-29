@@ -22,7 +22,7 @@ class DraftOrderController extends Controller
     public function index(string $customerId)
     {
         $customerGid = 'gid://shopify/Customer/'.$customerId;
-        $customerDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customerGid)->first();
+        $customerDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customerGid)->latest()->first();
 
         if (! $customerDraftOrder) {
             return response()->json([
@@ -84,7 +84,7 @@ class DraftOrderController extends Controller
                 ]);
             }
 
-            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->first();
+            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->latest()->first();
             if ($existingDraftOrder) {
                 $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id);
 
@@ -136,7 +136,7 @@ class DraftOrderController extends Controller
                 ]);
             }
 
-            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->first();
+            $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->latest()->first();
             if ($existingDraftOrder) {
                 $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id);
 

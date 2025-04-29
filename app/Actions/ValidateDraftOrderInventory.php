@@ -14,26 +14,23 @@ class ValidateDraftOrderInventory
      */
     public function execute(array $lineItems, ?array $shopifyDraftOrder): array
     {
-
         $availableInventory = [];
         foreach ($lineItems as &$lineItem) {
             $variantId = $lineItem['variantId'];
             $requestedQty = $lineItem['qty'];
-
             if ($shopifyDraftOrder) {
                 foreach ($shopifyDraftOrder['lineItems']['edges'] as $existingItem) {
                     $existingVariantId = $existingItem['node']['variant']['id'];
-                    if ($variantId === $existingVariantId) {
-                        $existingQty = $existingItem['node']['quantity'];
-                        $stockLeft = $existingItem['node']['variant']['inventoryQuantity'];
+                    if ($variantId !== $existingVariantId) {
+                        continue;
+                    }
+                    $existingQty = $existingItem['node']['quantity'];
+                    $stockLeft = $existingItem['node']['variant']['inventoryQuantity'];
+                    $item['currentQuantity'] = $existingQty;
+                    if ($requestedQty > $stockLeft && $stockLeft <= 0) {
+                        $productName = $existingItem['node']['title'];
 
-                        $item['currentQuantity'] = $existingQty;
-
-                        if ($requestedQty > $existingQty && $stockLeft <= 0) {
-                            $productName = $existingItem['node']['title'];
-
-                            throw new StockAvailabilityException("Product '{$productName}' is out of stock.", $lineItem);
-                        }
+                        throw new StockAvailabilityException("Product '{$productName}' is out of stock.", $lineItem);
                     }
                 }
             }
@@ -42,11 +39,12 @@ class ValidateDraftOrderInventory
 
             $availableInventory[] = [
                 'variant_id' => $variantId,
+                'status' => $availableQuantity > 0,
                 'inventory_quantity' => $availableQuantity,
             ];
         }
         unset($lineItem);
 
-        return ['status' => true, 'inventories' => $availableInventory];
+        return ['inventories' => $availableInventory];
     }
 }
