@@ -29,7 +29,7 @@ class ManageDraftOrder
 
                 return;
             } catch (\Throwable $e) {
-                throw new Exception('Failed to update draft order. '.$e->getMessage());
+                throw new Exception($e->getMessage());
             }
         }
 
@@ -38,7 +38,7 @@ class ManageDraftOrder
 
             return;
         } catch (\Throwable $e) {
-            throw new Exception('Failed to create draft order. '.$e->getMessage());
+            throw new Exception($e->getMessage());
         }
     }
 }
