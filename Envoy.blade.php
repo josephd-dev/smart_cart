@@ -17,6 +17,7 @@
     writeable
     migrate
     restart_queues
+    cleanup_old_releases
 @endstory
 
 @task('clone_repository')
@@ -64,4 +65,10 @@
 @task('restart_queues')
     cd {{ $new_release_dir }}
     php artisan queue:restart
+@endtask
+
+@task('cleanup_old_releases')
+    echo "Cleaning up old releases..."
+    cd {{ $releases_dir }}
+    find . -maxdepth 1 -type d -mtime +7 -exec rm -rf {} \;
 @endtask
