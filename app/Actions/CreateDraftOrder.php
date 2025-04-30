@@ -13,8 +13,10 @@ class CreateDraftOrder
 
     public function execute(array $lineItemsData, Customer $customer, array $variantInventories = []): DraftOrder
     {
+        \info('Creating draft order for customer: ', [$customer, $lineItemsData, $variantInventories]);
         $lineItems = [];
         foreach ($lineItemsData as $lineItem) {
+            \info('Processing line item: ', [$lineItem]);
             foreach ($variantInventories as $variantInventory) {
                 if ($lineItem['variantId'] !== $variantInventory['variant_id']) {
                     continue;
@@ -27,8 +29,10 @@ class CreateDraftOrder
                 ];
             }
         }
+        \info('Line items for draft order: ', [$lineItems]);
 
         $tag = (int) $customer->getCustomerLevelSetting();
+        \info('Customer level tag: ', [$tag]);
         $draftOrder = [
             'purchasingEntity' => ['customerId' => $customer->shopify_id],
             'lineItems' => array_map(function ($item) {
@@ -40,9 +44,10 @@ class CreateDraftOrder
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
             'allowDiscountCodesInCheckout' => true,
         ];
-
+        \info('Draft order data: ', [$draftOrder]);
         $shopifyDraftOrder = $this->shopify->createDraftOrder($draftOrder);
 
+        \info('Draft order created: ', [$shopifyDraftOrder]);
         $newDraftOrder = DraftOrder::create([
             'order_id' => $shopifyDraftOrder['draftOrder']['id'],
             'customer_shopify_id' => $customer->shopify_id,
