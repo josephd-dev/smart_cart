@@ -13,8 +13,7 @@ class DraftOrderCreateHandler
 
     public function handle(string $shopName, array $order): void
     {
-        $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])
-            ->exists();
+        $orderExists = DraftOrder::where('order_id', $order['admin_graphql_api_id'])->exists();
 
         if ($orderExists) {
             return;

@@ -3,6 +3,7 @@
 namespace App\Handlers;
 
 use Carbon\Carbon;
+use App\Models\Customer;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
 use App\Events\DraftOrderDeleted;
@@ -13,11 +14,7 @@ use App\Actions\UpdateDraftOrderReserveTime;
 
 class DraftOrderUpdateHandler
 {
-    public function __construct(
-        private CheckSmartCartTagFound $checkSmartCartTagFound,
-        private UpdateDraftOrderReserveTime $updateDraftOrderReserveTime,
-        private Client $shopifyClient
-    ) {}
+    public function __construct(private CheckSmartCartTagFound $checkSmartCartTagFound, private UpdateDraftOrderReserveTime $updateDraftOrderReserveTime, private Client $shopifyClient) {}
 
     public function handle(string $shopName, array $order): void
     {
@@ -45,7 +42,6 @@ class DraftOrderUpdateHandler
         }
 
         $draftOrder = DraftOrder::where('order_id', $orderId)->first();
-
         if ($order['status'] === 'completed') {
             if ($draftOrder) {
                 $draftOrder->update(['status' => 'completed']);
@@ -70,30 +66,18 @@ class DraftOrderUpdateHandler
 
         // Ensure reservation is set if it's missing
         if ($draftOrder) {
-            $shopifyDraft = $this->shopifyClient->getDraftOrder($orderId);
-            $hasReservation = ! empty($shopifyDraft['reserveInventoryUntil'] ?? null);
+            $customer = Customer::where('shopify_id', $draftOrder->customer_shopify_id)->first();
+            $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($orderId);
 
-            if (! $hasReservation) {
-                $customerLevel = $this->extractCustomerLevel($order['customer']['tags'] ?? '');
-                if ($customerLevel) {
-                    $draftOrder->update(['tag' => $customerLevel]);
-                    $this->updateDraftOrderReserveTime->execute($draftOrder);
-                }
+            $expirationDate = $shopifyDraftOrder['reserveInventoryUntil'] ? Carbon::parse($shopifyDraftOrder['reserveInventoryUntil']) : null;
+            $now = Carbon::now();
+
+            if ($expirationDate === null || $expirationDate < $now) {
+                return;
             }
+            $tag = (int) $customer->getCustomerLevelSetting();
+            $draftOrder->update(['tag' => $tag]);
+            $this->updateDraftOrderReserveTime->execute($draftOrder, $shopifyDraftOrder);
         }
-    }
-
-    private function extractCustomerLevel(string $tags): ?string
-    {
-        $tagArray = array_map('trim', explode(',', $tags));
-        $levels = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
-
-        foreach ($tagArray as $tag) {
-            if (in_array($tag, $levels)) {
-                return $tag;
-            }
-        }
-
-        return null;
     }
 }
