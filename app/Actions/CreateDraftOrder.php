@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
 use App\Events\DraftOrderCreated;
+use App\Exceptions\StockAvailabilityException;
 
 class CreateDraftOrder
 {
@@ -22,6 +23,11 @@ class CreateDraftOrder
                     continue;
                 }
                 $availableQty = $variantInventory['inventory_quantity'];
+
+                if ($availableQty <= 0) {
+                    throw new StockAvailabilityException("Product '{$lineItem['name']}' is out of stock.", $lineItem);
+                }
+
                 $lineItems[] = [
                     'name' => $lineItem['name'],
                     'variantId' => $lineItem['variantId'],
