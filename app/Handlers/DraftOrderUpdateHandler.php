@@ -77,7 +77,7 @@ class DraftOrderUpdateHandler
             }
             $tag = (int) $customer->getCustomerLevelSetting();
             $draftOrder->update(['tag' => $tag]);
-            $this->updateDraftOrderReserveTime->execute($draftOrder, $shopifyDraftOrder);
+            // $this->updateDraftOrderReserveTime->execute($draftOrder, $shopifyDraftOrder);
         }
     }
 }
