@@ -14,7 +14,7 @@ use App\Actions\UpdateDraftOrderReserveTime;
 
 class DraftOrderUpdateHandler
 {
-    public function __construct(private CheckSmartCartTagFound $checkSmartCartTagFound, private UpdateDraftOrderReserveTime $updateDraftOrderReserveTime, private Client $shopifyClient) {}
+    public function __construct(private CheckSmartCartTagFound $checkSmartCartTagFound, private Client $shopifyClient) {}
 
     public function handle(string $shopName, array $order): void
     {
