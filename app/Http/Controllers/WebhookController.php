@@ -44,7 +44,6 @@ class WebhookController extends Controller
     public function registerWebhooks(Client $shopify)
     {
         $registeredWebhooks = $shopify->webhookSubscriptions();
-
         foreach ($this->getWebhooks() as $webhook) {
             if (\array_search($webhook['name'], \array_column($registeredWebhooks, 'topic')) === false) {
                 $shopify->createWebhookSubscription($webhook['name'], $webhook['callback']);
@@ -67,8 +66,13 @@ class WebhookController extends Controller
         // Getting handler.
         $handler = \array_values(\array_filter($this->getWebhooks(), fn ($webhook) => $webhook['name'] == $topic))[0]['handler'] ?? null;
         if ($handler) {
-            /** @var IHandler */
+            /**
+             * @var IHandler
+             *
+             * @phpstan-ignore class.notFound
+             */
             $action = app($handler);
+            // @phpstan-ignore class.notFound
             $action->handle($shop, $payload, $topic);
         } else {
             \logger()->info('No handler found for webhook', \compact('topic', 'shop'));

@@ -2,22 +2,21 @@
 
 namespace App\Actions;
 
-use App\Models\Setting;
+use App\Models\Customer;
 use App\Models\DraftOrder;
 use App\Clients\Shopify\Client;
 
 class UpdateDraftOrderReserveTime
 {
-    public function __construct(private Client $shopify, private GetCustomerInfo $getCustomerInfo) {}
+    public function __construct(private Client $shopify) {}
 
-    public function execute(DraftOrder $customerDraftOrder): void
+    public function execute(DraftOrder $customerDraftOrder, ?array $shopifyDraftOrder = []): void
     {
-        \info("UpdateDraftOrderReserveTime");
-        $customer = $this->getCustomerInfo->execute($customerDraftOrder->customer_shopify_id);
+        \info('UpdateDraftOrderReserveTime');
+        $customer = Customer::where('shopify_id', $customerDraftOrder->customer_shopify_id)->first();
 
-        $draftOrder = $this->shopify->getDraftOrder($customerDraftOrder->order_id);
         $lineItems = [];
-        foreach ($draftOrder['lineItems']['edges'] as $lineItem) {
+        foreach ($shopifyDraftOrder['lineItems']['edges'] as $lineItem) {
             $appliedDiscount = null;
             if ($lineItem['node']['appliedDiscount'] != null) {
                 if (isset($lineItem['node']['appliedDiscount']['amountSet'])) {
@@ -37,17 +36,9 @@ class UpdateDraftOrderReserveTime
                 'quantity' => $lineItem['node']['quantity'],
                 'appliedDiscount' => $appliedDiscount,
             ];
-            \info("lineItem UpdateDraftOrderReserveTime", [
-                'variantId' => $lineItem['node']['variant']['id'],
-                'quantity' => $lineItem['node']['quantity'],
-                'appliedDiscount' => $appliedDiscount,
-            ]);
         }
 
-        $setting = Setting::first();
-        $customerLvl = $customer['lvlFound'];
-        $tag = $setting->$customerLvl;
-
+        $tag = (int) $customer->getCustomerLevelSetting();
         $draftOrder = [
             'lineItems' => $lineItems,
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),

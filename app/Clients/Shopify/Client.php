@@ -64,7 +64,9 @@ class Client
             }
         }';
         $variables = [
-            'id' => "gid://shopify/Customer/{$customerId}",
+            'id' => str_starts_with($customerId, 'gid://')
+                ? $customerId
+                : "gid://shopify/Customer/{$customerId}",
         ];
 
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.customer');
@@ -127,6 +129,18 @@ class Client
                                 price
                                 sku
                                 inventoryQuantity
+                                inventoryItem {
+                                    id
+                                    inventoryLevels(first: 99) {
+                                        nodes {
+                                            id
+                                            quantities(names: ["on_hand"]) {
+                                                name
+                                                quantity
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             vendor
                             quantity
@@ -287,12 +301,6 @@ class Client
                     }
                 }
                 totalTax
-                paymentTerms {
-                    id
-                    dueInDays
-                    overdue
-                    paymentTermsName
-                }
                 customer {
                     id
                     email
@@ -307,10 +315,6 @@ class Client
                     amountSpent {
                         amount
                         currencyCode
-                    }
-                    lastOrder {
-                        id
-                        name
                     }
                     note
                     verifiedEmail
@@ -373,6 +377,9 @@ class Client
                 customers(first: 250 {$afterCursor}) {
                     nodes {
                         id
+                        firstName
+                        lastName
+                        tags
                         metafield(namespace:\"custom\" key:\"facebook_name\") {
                             value
                         }
@@ -384,10 +391,9 @@ class Client
                 }
             }";
             $res = $this->http->post('/graphql.json', ['query' => $query])->json('data.customers');
-
             $afterCursor = "after: \"{$res['pageInfo']['endCursor']}\"";
             foreach ($res['nodes'] as $customer) {
-                yield ['id' => filter_var($customer['id'], FILTER_SANITIZE_NUMBER_INT), 'facebook_name' => $customer['metafield']['value'] ?? null];
+                yield ['id' => $customer['id'], 'facebook_name' => $customer['metafield']['value'] ?? null, 'tags' => $customer['tags'], 'firstName' => $customer['firstName'], 'lastName' => $customer['lastName']];
             }
         } while ($res['pageInfo']['hasNextPage']);
     }
@@ -410,7 +416,8 @@ class Client
         $variables = [
             'input' => $draftOrder,
         ];
-        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json();
+
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.draftOrderCreate');
     }
 
     public function updateDraftOrder(string $orderId, array $draftOrder): array
@@ -433,7 +440,8 @@ class Client
             'input' => $draftOrder,
         ];
         $response = $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.draftOrderUpdate');
-        \info("UpdateDraftOrder response", $response);
+        \info('UpdateDraftOrder response', $response);
+
         return $response;
     }
 
@@ -525,7 +533,7 @@ class Client
 
     public function getCustomerMetafields(int $customerId, array $params = []): array
     {
-        return $this->http->get("/customers/{$customerId}/metafields.json" . ($params ? '?' . \http_build_query($params) : ''))->json('metafields');
+        return $this->http->get("/customers/{$customerId}/metafields.json".($params ? '?'.\http_build_query($params) : ''))->json('metafields');
     }
 
     public function deleteSubscription(string $id): bool
@@ -599,8 +607,19 @@ class Client
 
     public function getProductVariant(string $variantId): array
     {
-        $response = $this->http->get("/variants/{$variantId}.json")->json();
+        $query = '
+          query GetProductVariant($id: ID!) {
+            productVariant(id: $id) {
+                id
+                title
+                inventoryQuantity
+            }
+        }
+        ';
+        $variables = [
+            'id' => $variantId,
+        ];
 
-        return $response['variant'];
+        return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.productVariant');
     }
 }

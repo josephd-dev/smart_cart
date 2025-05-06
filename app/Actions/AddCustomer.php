@@ -2,8 +2,8 @@
 
 namespace App\Actions;
 
+use App\Models\Customer;
 use App\Clients\Shopify\Client;
-use App\Models\FacebookCustomer;
 
 class AddCustomer
 {
@@ -13,26 +13,13 @@ class AddCustomer
     {
         $customerId = $customer['id'];
         $facebookName = $this->shopify->getCustomerMetafields($customerId, ['key' => 'facebook_name'])[0]['value'] ?? null;
-        if (! $facebookName) {
-            \info('No facebook name found for customer', ['customerId' => $customerId]);
-            $this->deleteCustomer($customerId);
-
-            return;
-        }
-        FacebookCustomer::updateOrCreate(
-            ['shopify_id' => $customerId],
+        Customer::updateOrCreate(
+            ['shopify_id' => $customer['admin_graphql_api_id']],
             [
-                'name' => $facebookName,
+                'facebook_name' => $facebookName,
+                'shopify_name' => $customer['first_name'].' '.$customer['last_name'],
+                'level' => $customer['level'] ?? null,
             ]
         );
-    }
-
-    private function deleteCustomer(int $customerId): void
-    {
-        $facebookCustomer = FacebookCustomer::where('shopify_id', $customerId)->first();
-        if (! $facebookCustomer) {
-            return;
-        }
-        $facebookCustomer->delete();
     }
 }
