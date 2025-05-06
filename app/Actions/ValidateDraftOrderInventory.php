@@ -27,7 +27,7 @@ class ValidateDraftOrderInventory
                     $existingQty = $existingItem['node']['quantity'];
                     $stockLeft = $existingItem['node']['variant']['inventoryQuantity'];
                     $item['currentQuantity'] = $existingQty;
-                    if ($requestedQty > $stockLeft && $stockLeft <= 0) {
+                    if ($requestedQty != $existingQty && $requestedQty > $stockLeft && $stockLeft <= 0) {
                         $productName = $existingItem['node']['title'];
 
                         throw new StockAvailabilityException("Product '{$productName}' is out of stock.", $lineItem);
