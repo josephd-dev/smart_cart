@@ -12,10 +12,13 @@ class UpdateDraftOrderReserveTime
 
     public function execute(DraftOrder $customerDraftOrder, ?array $shopifyDraftOrder = []): void
     {
-        \info('UpdateDraftOrderReserveTime');
+        \info('updating draft order reservation time');
         $customer = Customer::where('shopify_id', $customerDraftOrder->customer_shopify_id)->first();
-
+        \info('The customer found for shopify', [$customer]);
         $lineItems = [];
+        if (empty($shopifyDraftOrder)) {
+            $shopifyDraftOrder = $this->shopify->getDraftOrder($customerDraftOrder->order_id);
+        }
         foreach ($shopifyDraftOrder['lineItems']['edges'] as $lineItem) {
             $appliedDiscount = null;
             if ($lineItem['node']['appliedDiscount'] != null) {
@@ -39,12 +42,14 @@ class UpdateDraftOrderReserveTime
         }
 
         $tag = (int) $customer->getCustomerLevelSetting();
+        \info('The customer tag is', [$tag]);
         $draftOrder = [
             'lineItems' => $lineItems,
             'reserveInventoryUntil' => now()->addHours($tag)->toIso8601String(),
             'allowDiscountCodesInCheckout' => true,
         ];
 
+        \info('Data to update order', [$draftOrder]);
         $this->shopify->updateDraftOrder($customerDraftOrder->order_id, $draftOrder);
     }
 }

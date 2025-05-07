@@ -66,7 +66,9 @@ class DraftOrderUpdateHandler
 
         // Ensure reservation is set if it's missing
         if ($draftOrder) {
+            \info('The draft order is', [$draftOrder]);
             $customer = Customer::where('shopify_id', $draftOrder->customer_shopify_id)->first();
+            \info('The customer is', [$customer]);
             $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($orderId);
 
             $expirationDate = $shopifyDraftOrder['reserveInventoryUntil'] ? Carbon::parse($shopifyDraftOrder['reserveInventoryUntil']) : null;
