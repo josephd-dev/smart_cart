@@ -37,13 +37,11 @@ class MergeDraftOrderLineItems
 
         $finalMap = [];
 
-        // Step 3: Process existing items
         foreach ($existingMap as $variantId => $existingItem) {
             if (isset($newMap[$variantId])) {
                 $newQty = $newMap[$variantId]['qty'];
 
                 if ($newQty > 0) {
-                    // Update quantity
                     $finalMap[$variantId] = [
                         'variantId' => $variantId,
                         'qty' => $newMap[$variantId]['add'] ? $newQty + $existingItem['qty'] : $newQty,
@@ -53,10 +51,8 @@ class MergeDraftOrderLineItems
                         'applied_discount' => $existingItem['applied_discount'],
                     ];
                 }
-                // If qty == 0, don't add to finalMap (i.e., remove)
                 unset($newMap[$variantId]);
             } else {
-                // Keep existing item as is (not updated)
                 $finalMap[$variantId] = $existingItem;
             }
         }
