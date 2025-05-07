@@ -44,6 +44,9 @@ class WebhookController extends Controller
     public function registerWebhooks(Client $shopify)
     {
         $registeredWebhooks = $shopify->webhookSubscriptions();
+        foreach ($registeredWebhooks as $webhook) {
+            $shopify->deleteSubscription($webhook['id']);
+        }
         foreach ($this->getWebhooks() as $webhook) {
             if (\array_search($webhook['name'], \array_column($registeredWebhooks, 'topic')) === false) {
                 $shopify->createWebhookSubscription($webhook['name'], $webhook['callback']);

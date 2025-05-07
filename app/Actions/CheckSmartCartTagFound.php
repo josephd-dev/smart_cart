@@ -18,6 +18,7 @@ class CheckSmartCartTagFound
                 break;
             }
         }
+        \info('The smart cart tag found', [$smartTagFound]);
 
         return $smartTagFound;
     }
