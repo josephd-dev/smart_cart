@@ -17,7 +17,6 @@ class ValidateDraftOrderInventory
         $availableInventory = [];
         foreach ($lineItems as &$lineItem) {
             $variantId = $lineItem['variantId'];
-            $requestedQty = $lineItem['qty'];
             if ($shopifyDraftOrder) {
                 foreach ($shopifyDraftOrder['lineItems']['edges'] as $existingItem) {
                     $existingVariantId = $existingItem['node']['variant']['id'];
@@ -26,8 +25,9 @@ class ValidateDraftOrderInventory
                     }
                     $existingQty = $existingItem['node']['quantity'];
                     $stockLeft = $existingItem['node']['variant']['inventoryQuantity'];
+                    $requestedQty = $lineItem['add'] ? $lineItem['qty'] + $existingQty : $lineItem['qty'];
                     $item['currentQuantity'] = $existingQty;
-                    if ($requestedQty != $existingQty && $requestedQty > $stockLeft && $stockLeft <= 0) {
+                    if ($requestedQty > $existingQty && $requestedQty > $stockLeft && $stockLeft <= 0) {
                         $productName = $existingItem['node']['title'];
 
                         throw new StockAvailabilityException("Product '{$productName}' is out of stock.", $lineItem);

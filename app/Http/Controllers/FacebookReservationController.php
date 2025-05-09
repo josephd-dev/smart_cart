@@ -32,11 +32,9 @@ class FacebookReservationController extends Controller
                 'add' => true,
             ]];
             $existingDraftOrder = DraftOrder::where('customer_shopify_id', $facebookCustomer->shopify_id)->where('status', 'draft')->latest()->first();
-
             $shopifyDraftOrder = $existingDraftOrder
                 ? $this->shopify->getDraftOrder($existingDraftOrder->order_id)
                 : null;
-
             $this->manageDraftOrder->execute($lineItems, $existingDraftOrder, $shopifyDraftOrder, $facebookCustomer);
 
             $message = 'The product has been reserved.';
