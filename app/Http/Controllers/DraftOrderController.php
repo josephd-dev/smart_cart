@@ -139,7 +139,6 @@ class DraftOrderController extends Controller
             $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $request->getCustomerGid())->latest()->first();
             if ($existingDraftOrder) {
                 $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id);
-
                 $message = 'Draft order updated successfully.';
             } else {
                 $shopifyDraftOrder = null;
