@@ -25,7 +25,7 @@ class ValidateDraftOrderInventory
                     }
                     $existingQty = $existingItem['node']['quantity'];
                     $stockLeft = $existingItem['node']['variant']['inventoryQuantity'];
-                    $requestedQty = $lineItem['add'] ? $lineItem['qty'] + $existingQty : $lineItem['qty'];
+                    $requestedQty = (isset($lineItem['add']) && $lineItem['add']) ? $lineItem['qty'] + $existingQty : $lineItem['qty'];
                     $item['currentQuantity'] = $existingQty;
                     if ($requestedQty > $existingQty && $requestedQty > $stockLeft && $stockLeft <= 0) {
                         $productName = $existingItem['node']['title'];
