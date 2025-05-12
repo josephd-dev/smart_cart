@@ -14,12 +14,14 @@ class ValidateDraftOrderInventory
      */
     public function execute(array $lineItems, ?array $shopifyDraftOrder): array
     {
+        \info('The line items for reservation are ', ['lineItems' => $lineItems]);
         $availableInventory = [];
         foreach ($lineItems as &$lineItem) {
             $variantId = $lineItem['variantId'];
             if ($shopifyDraftOrder) {
                 foreach ($shopifyDraftOrder['lineItems']['edges'] as $existingItem) {
                     $existingVariantId = $existingItem['node']['variant']['id'];
+                    \info('The shopify variant id is '.$variantId.' and the variant in order id is '.$existingVariantId);
                     if ($variantId !== $existingVariantId) {
                         continue;
                     }
