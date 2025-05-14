@@ -30,7 +30,7 @@ class ValidateDraftOrderInventory
                     $item['currentQuantity'] = $existingQty;
 
                     if ($variantId !== $existingVariantId) {
-                        if ($variantId == $shopifyVariant['id'] && $availableQuantity <= 0) {
+                        if ($variantId == $shopifyVariant['id'] && $availableQuantity <= 0 && count($lineItems) <= 1) {
                             throw new StockAvailabilityException("Product '{$lineItem['product_name']}' is out of stock.", $lineItem);
                         }
 
