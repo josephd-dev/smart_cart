@@ -154,7 +154,7 @@ class DraftOrderController extends Controller
         } catch (Exception|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
             if ($e instanceof StockAvailabilityException) {
-                return response()->json($e->toResponse(), 400);
+                return response()->json($e->toResponse());
             }
 
             return response()->json([
