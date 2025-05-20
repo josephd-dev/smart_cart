@@ -621,4 +621,28 @@ class Client
 
         return $this->http->post('/graphql.json', \compact('query', 'variables'))->json('data.productVariant');
     }
+
+    public function getProducts(array $productIds): array
+    {
+        $query = '
+            query GetProducts($ids: [ID!]!) {
+                nodes(ids: $ids) {
+                    ... on Product {
+                        id
+                        title
+                        handle
+                        featuredImage {
+                            url
+                        }
+                    }
+                }
+            }
+        ';
+
+        $variables = [
+            'ids' => $productIds,
+        ];
+
+        return $this->http->post('/graphql.json', compact('query', 'variables'))->json('data.nodes');
+    }
 }

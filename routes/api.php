@@ -24,6 +24,7 @@ Route::prefix('/customer/{facebookCustomer}')->controller(FacebookReservationCon
 });
 
 Route::prefix('/waitlists')->controller(WaitListController::class)->group(function () {
+    Route::get('/{customerId}', 'index');
     Route::post('/{customer}/products', 'addProductFromFacebookToWishlist');
     Route::post('/reserve-product', 'reserveProductFromWaitList');
 });
