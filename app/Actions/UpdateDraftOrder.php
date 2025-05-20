@@ -49,7 +49,7 @@ class UpdateDraftOrder
                     $newQuantity = $lineItem['qty'];
                     $currentQty = $lineItem['currentQuantity'] ?? 0;
                     if ($newQuantity > $currentQty && $expirationDate === null || $expirationDate < $now && $newQuantity > $currentQty) {
-                        throw new Exception('Your timer has been expired. Please reset/checkout your cart.');
+                        throw new Exception('Your reserve timer has ended. Your items are no longer guaranteed.');
                     }
 
                     if ($newQuantity < $currentQty) {

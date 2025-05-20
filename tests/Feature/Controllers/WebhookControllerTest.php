@@ -2,17 +2,17 @@
 
 namespace Tests\Feature\Controllers;
 
-use App\Models\ActivityLog;
-use App\Models\DraftOrder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Shopify\Exception\InvalidWebhookException;
 use Tests\TestCase;
+use App\Models\DraftOrder;
+use App\Models\ActivityLog;
+use Shopify\Exception\InvalidWebhookException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class WebhookControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function testWebhookWithInvalidHeaders(): void
+    public function test_webhook_with_invalid_headers(): void
     {
         $this->withoutExceptionHandling();
         $payload = [
@@ -35,7 +35,7 @@ class WebhookControllerTest extends TestCase
         $this->withHeaders($headers)->postJson('/api/webhooks', $payload);
     }
 
-    public function testOrderUpdatedWebhook(): void
+    public function test_order_updated_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
@@ -83,7 +83,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderCannotCreateDuplicateOrderFromWebhook(): void
+    public function test_order_cannot_create_duplicate_order_from_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
@@ -122,7 +122,7 @@ class WebhookControllerTest extends TestCase
         $this->assertEquals(1, $draftOrderCount);
     }
 
-    public function testOrderCreateByAdmin(): void
+    public function test_order_create_by_admin(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
 
@@ -158,7 +158,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderNotCreateWithoutSmartCartTagByAdmin(): void
+    public function test_order_not_create_without_smart_cart_tag_by_admin(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
 
@@ -194,7 +194,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderUpdatedByCustomerWebhook(): void
+    public function test_order_updated_by_customer_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
@@ -244,7 +244,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderUpdatedByAdminWebhook(): void
+    public function test_order_updated_by_admin_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
@@ -287,7 +287,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderCannotUpdatedAsSmartCartTagNotWebhook(): void
+    public function test_order_cannot_updated_as_smart_cart_tag_not_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
@@ -327,7 +327,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderDeleteWebhook(): void
+    public function test_order_delete_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
@@ -355,7 +355,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderDeleteByAppWebhook(): void
+    public function test_order_delete_by_app_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';
@@ -397,7 +397,7 @@ class WebhookControllerTest extends TestCase
         ]);
     }
 
-    public function testOrderDeleteByAdminWebhook(): void
+    public function test_order_delete_by_admin_webhook(): void
     {
         $draftOrderId = 'gid://shopify/DraftOrder/946023268509';
         $customerId = '7031024844957';

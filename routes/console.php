@@ -1,10 +1,10 @@
 <?php
 
-use App\Console\Commands\DeleteExpiredDraftOrdersCommand;
-use App\Console\Commands\OrderExpireNotificationCommand;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use App\Console\Commands\OrderExpireNotificationCommand;
+use App\Console\Commands\DeleteExpiredDraftOrdersCommand;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

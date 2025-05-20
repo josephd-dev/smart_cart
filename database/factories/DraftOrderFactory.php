@@ -23,4 +23,32 @@ class DraftOrderFactory extends Factory
             'tag' => fake()->randomElements(['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'])[0],
         ];
     }
+
+    /**
+     * Indicate that the draft order is in draft status.
+     *
+     * @return \Illuminate\Database\Eloquent\Factories\Factory
+     */
+    public function draft()
+    {
+        return $this->state(function (array $attributes) {
+            return [
+                'status' => 'draft',
+            ];
+        });
+    }
+
+    /**
+     * Indicate that the draft order is completed.
+     *
+     * @return \Illuminate\Database\Eloquent\Factories\Factory
+     */
+    public function completed()
+    {
+        return $this->state(function (array $attributes) {
+            return [
+                'status' => 'completed',
+            ];
+        });
+    }
 }
