@@ -54,15 +54,15 @@ class WaitListController extends Controller
             'product_id' => ['required', 'int'],
         ]);
 
-        $customerLvl = $customer['level'] ?? null;
-        if (! in_array($customerLvl, ['lvl4', 'lvl5'], true)) {
-            return response()->json([
-                'error' => true,
-                'message' => "You're not eligible to add a product to the wait list.",
-                'data' => null,
-                'is_wait_list' => false,
-            ]);
-        }
+        // $customerLvl = $customer['level'] ?? null;
+        // if (! in_array($customerLvl, ['lvl4', 'lvl5'], true)) {
+        //     return response()->json([
+        //         'error' => true,
+        //         'message' => "You're not eligible to add a product to the wait list.",
+        //         'data' => null,
+        //         'is_wait_list' => false,
+        //     ]);
+        // }
 
         WaitList::create([
             'customer_id' => $customer->id,
