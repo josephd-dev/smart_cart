@@ -64,7 +64,7 @@ class WaitListController extends Controller
             if ($expirationDate === null || $expirationDate < $now) {
                 return response()->json([
                     'error' => true,
-                    'message' => 'Your reserve timer has ended. Your items are no longer guaranteed.',
+                    'message' => 'Your reserve timer has ended. Cannot add products into waitlist.',
                     'data' => null,
                     'is_wait_list' => false,
                 ]);
