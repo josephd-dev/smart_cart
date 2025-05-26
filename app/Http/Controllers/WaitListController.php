@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use Exception;
+use Carbon\Carbon;
 use App\Models\Customer;
 use App\Models\WaitList;
+use App\Models\DraftOrder;
 use Illuminate\Http\Request;
 use App\Clients\Shopify\Client;
 
@@ -53,7 +56,16 @@ class WaitListController extends Controller
         $request->validate([
             'product_id' => ['required', 'int'],
         ]);
+        $existingDraftOrder = DraftOrder::where('status', 'draft')->where('customer_shopify_id', $customer->shopify_id)->latest()->first();
+        if ($existingDraftOrder) {
+            $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id);
+            $expirationDate = $shopifyDraftOrder['reserveInventoryUntil'] ? Carbon::parse($shopifyDraftOrder['reserveInventoryUntil']) : null;
+            $now = Carbon::now();
 
+            if ($expirationDate === null || $expirationDate < $now) {
+                throw new Exception('Your timer has been expired. Cannot add product to the wait list.');
+            }
+        }
         // $customerLvl = $customer['level'] ?? null;
         // if (! in_array($customerLvl, ['lvl4', 'lvl5'], true)) {
         //     return response()->json([
