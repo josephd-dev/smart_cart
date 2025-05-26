@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use Exception;
 use Carbon\Carbon;
 use App\Models\Customer;
 use App\Models\WaitList;
@@ -63,7 +62,12 @@ class WaitListController extends Controller
             $now = Carbon::now();
 
             if ($expirationDate === null || $expirationDate < $now) {
-                throw new Exception('Your timer has been expired. Cannot add product to the wait list.');
+                return response()->json([
+                    'error' => true,
+                    'message' => 'Your reserve timer has ended. Your items are no longer guaranteed.',
+                    'data' => null,
+                    'is_wait_list' => false,
+                ]);
             }
         }
         // $customerLvl = $customer['level'] ?? null;
