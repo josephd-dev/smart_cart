@@ -24,7 +24,7 @@ class CreateDraftOrder
                 $availableQty = $variantInventory['inventory_quantity'];
 
                 if ($availableQty <= 0) {
-                    throw new StockAvailabilityException("Product '{$lineItem['product_name']}' is out of stock.", $lineItem);
+                    throw new StockAvailabilityException('This product is out of stock.', $lineItem);
                 }
 
                 $lineItems[] = [

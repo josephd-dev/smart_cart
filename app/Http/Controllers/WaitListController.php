@@ -45,7 +45,7 @@ class WaitListController extends Controller
 
         return response()->json([
             'error' => false,
-            'message' => 'Wait list retrieved successfully.',
+            'message' => 'Waitlist retrieved successfully.',
             'data' => $waitListWithProducts,
         ]);
     }
@@ -74,7 +74,7 @@ class WaitListController extends Controller
         // if (! in_array($customerLvl, ['lvl4', 'lvl5'], true)) {
         //     return response()->json([
         //         'error' => true,
-        //         'message' => "You're not eligible to add a product to the wait list.",
+        //         'message' => "You're not eligible to add a product to the waitlist.",
         //         'data' => null,
         //         'is_wait_list' => false,
         //     ]);
@@ -87,7 +87,7 @@ class WaitListController extends Controller
 
         return response()->json([
             'error' => false,
-            'message' => 'Product have been added to the wait list.',
+            'message' => 'Product have been added to the waitlist.',
             'data' => [
                 'product_id' => $request->product_id,
                 'customer_id' => $customer->id,

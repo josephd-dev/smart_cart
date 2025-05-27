@@ -31,7 +31,7 @@ class ValidateDraftOrderInventory
 
                     if ($variantId !== $existingVariantId) {
                         if ($variantId == $shopifyVariant['id'] && $availableQuantity <= 0 && count($lineItems) <= 1) {
-                            throw new StockAvailabilityException("Product '{$lineItem['product_name']}' is out of stock.", $lineItem);
+                            throw new StockAvailabilityException('This product is out of stock.', $lineItem);
                         }
 
                         continue;
@@ -40,7 +40,7 @@ class ValidateDraftOrderInventory
                     if ($requestedQty > $existingQty && $requestedQty > $stockLeft && $stockLeft <= 0) {
                         $productName = $existingItem['node']['title'];
 
-                        throw new StockAvailabilityException("Product '{$productName}' is out of stock.", $lineItem);
+                        throw new StockAvailabilityException('This product is out of stock.', $lineItem);
                     }
                 }
             }
