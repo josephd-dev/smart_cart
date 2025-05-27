@@ -14,12 +14,11 @@ Artisan::command('inspire', function () {
 // Schedule::command(DeleteExpiredDraftOrdersCommand::class)->everySecond();
 Schedule::command(OrderExpireNotificationCommand::class)->everyMinute();
 
-// Schedule::call(function (ReserveWaitListItems $reserveWaitListItems) {
-//     WaitList::chunk(10, function ($waitlists) use ($reserveWaitListItems) {
-//         foreach ($waitlists as $waitlist) {
-//             $reserveWaitListItems->execute($waitlist);
-//             \info('Reserved waitlist item', ['waitlist_id' => $waitlist->id]);
-//             $waitlist->delete();
-//         }
-//     });
-// })->name(ReserveWaitListItems::class)->everyFiveMinutes()->withoutOverlapping(5);
+Schedule::call(function (ReserveWaitListItems $reserveWaitListItems) {
+    WaitList::chunk(10, function ($waitlists) use ($reserveWaitListItems) {
+        foreach ($waitlists as $waitlist) {
+            $reserveWaitListItems->execute($waitlist);
+            \info('Reserved waitlist item', ['waitlist_id' => $waitlist->id]);
+        }
+    });
+})->name(ReserveWaitListItems::class)->everyFiveMinutes()->withoutOverlapping(5);

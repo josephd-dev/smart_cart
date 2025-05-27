@@ -33,7 +33,7 @@ class ReserveWaitListItems
                 ? $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id)
                 : null;
             $this->manageDraftOrder->execute($lineItems, $existingDraftOrder, $shopifyDraftOrder, $customer);
-
+            $waitlist->delete();
         } catch (\Exception|StockAvailabilityException $e) {
             logger()->error($e->getMessage());
         } catch (\Throwable $e) {
