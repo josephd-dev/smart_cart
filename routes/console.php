@@ -22,4 +22,4 @@ Schedule::call(function (ReserveWaitListItems $reserveWaitListItems) {
             \info('The waitlist item has been reserved', ['waitlist_id' => $waitlist->id]);
         }
     });
-})->name(ReserveWaitListItems::class)->everyFiveMinutes()->withoutOverlapping(5);
+})->name(ReserveWaitListItems::class)->everyMinute()->withoutOverlapping(10);
