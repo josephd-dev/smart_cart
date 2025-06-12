@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Customer extends Model
@@ -31,5 +32,13 @@ class Customer extends Model
     public function hasLevelSetting(): bool
     {
         return $this->getCustomerLevelSetting() !== null;
+    }
+
+    /**
+     * @return HasMany<WaitList, $this>
+     */
+    public function waitlists(): HasMany
+    {
+        return $this->hasMany(WaitList::class);
     }
 }
