@@ -50,6 +50,55 @@ class WaitListController extends Controller
         ]);
     }
 
+    public function getAllWaitlists(Request $request)
+    {
+        $waitLists = WaitList::with('customer')->oldest()->get();
+
+        if ($waitLists->isEmpty()) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'error' => false,
+                    'message' => 'No waitlists found.',
+                    'data' => [],
+                ]);
+            }
+            return view('waitlists', ['waitlists' => []]);
+        }
+
+        $productIds = $waitLists->pluck('shopify_product_id')->unique()->values()->toArray();
+        $globalProductIds = array_map(fn ($id) => "gid://shopify/Product/{$id}", $productIds);
+        $products = collect($this->shopifyClient->getProducts($globalProductIds));
+        $productsById = $products->keyBy('id');
+
+        $waitListWithProducts = $waitLists->map(function ($waitListItem) use ($productsById) {
+            $gid = "gid://shopify/Product/{$waitListItem->shopify_product_id}";
+
+            return [
+                'waitlist_id' => $waitListItem->id,
+                'shopify_product_id' => $waitListItem->shopify_product_id,
+                'created_at' => $waitListItem->created_at->toDateTimeString(),
+                'customer' => [
+                    'id' => $waitListItem->customer->id,
+                    'shopify_id' => $waitListItem->customer->shopify_id,
+                    'shopify_name' => $waitListItem->customer->shopify_name,
+                    'facebook_name' => $waitListItem->customer->facebook_name,
+                    'level' => $waitListItem->customer->level,
+                ],
+                'product' => $productsById->get($gid),
+            ];
+        });
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'error' => false,
+                'message' => 'All waitlists retrieved successfully.',
+                'data' => $waitListWithProducts,
+            ]);
+        }
+
+        return view('waitlists', ['waitlists' => $waitListWithProducts]);
+    }
+
     public function addProductFromFacebookToWishlist(Customer $customer, Request $request)
     {
         $request->validate([

@@ -24,8 +24,7 @@ class Client
 
         $this->http = Http::withHeaders([
             'X-Shopify-Access-Token' => $accessToken,
-        ])->acceptJson()
-            ->baseUrl($baseUrl);
+        ])->acceptJson()->retry(3, 30)->throw()->baseUrl($baseUrl);
     }
 
     public function getCustomerDetails(string $customerId): array
@@ -86,6 +85,9 @@ class Client
                     nodes {
                         id
                         title
+                        price
+                        sku
+                        inventoryQuantity
                     }
                 }
             }

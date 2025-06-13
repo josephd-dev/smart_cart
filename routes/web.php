@@ -4,6 +4,7 @@ use App\Models\ActivityLog;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\WebhookController;
+use App\Http\Controllers\WaitListController;
 use App\Http\Controllers\ActivityLogController;
 
 Route::get('/', function () {
@@ -22,6 +23,10 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
 
     Route::group(['prefix' => 'activity-log'], function () {
         Route::get('/list', [ActivityLogController::class, 'index'])->name('activity-log.index');
+    });
+
+    Route::prefix('/waitlists')->controller(WaitListController::class)->group(function () {
+        Route::get('', 'getAllWaitlists')->name('waitlists.index');
     });
 
 });

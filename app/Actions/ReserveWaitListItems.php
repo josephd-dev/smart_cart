@@ -20,10 +20,27 @@ class ReserveWaitListItems
             $customer = $waitlist->customer;
             $productGid = 'gid://shopify/Product/'.$waitlist->shopify_product_id;
             $productDetails = $this->shopifyClient->getProduct($productGid);
+
+            /**
+             * Check if the variant of the product has available inventory.
+             * If the inventory quantity is 0 or less, exit early to prevent unnecessary processing.
+             *
+             * Note: We perform this inventory check here to avoid additional API calls
+             * in subsequent actions when inventory is unavailable.
+             *
+             * @var array $productVariant The first variant from the product's variants nodes
+             *
+             * @return void|null Returns early if inventory is insufficient
+             */
+            $productVariant = $productDetails['variants']['nodes'][0];
+            if (($productVariant['inventoryQuantity'] ?? 0) <= 0) {
+                return;
+            }
+
             $lineItems = [[
-                'variantId' => $productDetails['variants']['nodes'][0]['id'],
+                'variantId' => $productVariant['id'],
                 'qty' => 1,
-                'name' => $productDetails['variants']['nodes'][0]['title'],
+                'name' => $productVariant['title'],
                 'product_name' => $productDetails['title'],
                 'add' => true,
             ]];
