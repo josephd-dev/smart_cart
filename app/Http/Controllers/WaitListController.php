@@ -55,13 +55,6 @@ class WaitListController extends Controller
         $waitLists = WaitList::with('customer')->oldest()->get();
 
         if ($waitLists->isEmpty()) {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'error' => false,
-                    'message' => 'No waitlists found.',
-                    'data' => [],
-                ]);
-            }
             return view('waitlists', ['waitlists' => []]);
         }
 
@@ -87,14 +80,6 @@ class WaitListController extends Controller
                 'product' => $productsById->get($gid),
             ];
         });
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'error' => false,
-                'message' => 'All waitlists retrieved successfully.',
-                'data' => $waitListWithProducts,
-            ]);
-        }
 
         return view('waitlists', ['waitlists' => $waitListWithProducts]);
     }
