@@ -50,16 +50,19 @@ class WaitListController extends Controller
         ]);
     }
 
-    public function getAllWaitlists()
+    public function getAllWaitlists(Request $request)
     {
         $waitLists = WaitList::with('customer')->oldest()->get();
 
         if ($waitLists->isEmpty()) {
-            return response()->json([
-                'error' => false,
-                'message' => 'No waitlists found.',
-                'data' => [],
-            ]);
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'error' => false,
+                    'message' => 'No waitlists found.',
+                    'data' => [],
+                ]);
+            }
+            return view('waitlists', ['waitlists' => []]);
         }
 
         $productIds = $waitLists->pluck('shopify_product_id')->unique()->values()->toArray();
@@ -85,11 +88,15 @@ class WaitListController extends Controller
             ];
         });
 
-        return response()->json([
-            'error' => false,
-            'message' => 'All waitlists retrieved successfully.',
-            'data' => $waitListWithProducts,
-        ]);
+        if ($request->wantsJson()) {
+            return response()->json([
+                'error' => false,
+                'message' => 'All waitlists retrieved successfully.',
+                'data' => $waitListWithProducts,
+            ]);
+        }
+
+        return view('waitlists', ['waitlists' => $waitListWithProducts]);
     }
 
     public function addProductFromFacebookToWishlist(Customer $customer, Request $request)

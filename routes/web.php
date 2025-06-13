@@ -26,7 +26,7 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     });
 
     Route::prefix('/waitlists')->controller(WaitListController::class)->group(function () {
-        Route::get('', 'getAllWaitlists');
+        Route::get('', 'getAllWaitlists')->name('waitlists.index');
     });
 
 });
