@@ -8,6 +8,7 @@ use App\Models\WaitList;
 use App\Models\DraftOrder;
 use Illuminate\Http\Request;
 use App\Clients\Shopify\Client;
+use App\Actions\ReserveWaitListItems;
 
 class WaitListController extends Controller
 {
@@ -129,5 +130,65 @@ class WaitListController extends Controller
             ],
             'is_wait_list' => true,
         ]);
+    }
+
+    public function destroy(WaitList $waitlist)
+    {
+        try {
+            $waitlist->delete();
+
+            return response()->json([
+                'error' => false,
+                'message' => 'Waitlist item deleted successfully.',
+            ]);
+        } catch (\Exception $e) {
+            logger()->error('Failed to delete waitlist item: ' . $e->getMessage());
+
+            return response()->json([
+                'error' => true,
+                'message' => 'Failed to delete waitlist item.',
+            ], 500);
+        }
+    }
+
+    public function reserve(WaitList $waitlist, ReserveWaitListItems $reserveWaitListItems)
+    {
+        try {
+            $customer = $waitlist->customer;
+            
+            // Check if customer has an active draft order and if reservation is still valid
+            $existingDraftOrder = DraftOrder::where('status', 'draft')
+                ->where('customer_shopify_id', $customer->shopify_id)
+                ->latest()
+                ->first();
+
+            if ($existingDraftOrder) {
+                $shopifyDraftOrder = $this->shopifyClient->getDraftOrder($existingDraftOrder->order_id);
+                $expirationDate = $shopifyDraftOrder['reserveInventoryUntil'] ? Carbon::parse($shopifyDraftOrder['reserveInventoryUntil']) : null;
+                $now = Carbon::now();
+
+                if ($expirationDate !== null && $expirationDate < $now) {
+                    return response()->json([
+                        'error' => true,
+                        'message' => 'Customer\'s reserve timer has ended. Cannot reserve items.',
+                    ]);
+                }
+            }
+
+            // Use the existing ReserveWaitListItems action to process the reservation
+            $reserveWaitListItems->execute($waitlist);
+
+            return response()->json([
+                'error' => false,
+                'message' => 'Waitlist item has been reserved successfully.',
+            ]);
+        } catch (\Exception $e) {
+            logger()->error('Failed to reserve waitlist item: ' . $e->getMessage());
+
+            return response()->json([
+                'error' => true,
+                'message' => 'Failed to reserve waitlist item. ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }
