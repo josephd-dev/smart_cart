@@ -1,0 +1,405 @@
+[33mcommit 5ce584136592b712ae50d41dc399f41394af066e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;32mmy-feature[m[33m)[m
+Merge: a570265 f178c66
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Mon Jul 7 15:29:16 2025 +0500
+
+    Merge pull request #67 from RobustAgency/staging
+    
+    Add waitlist item management features: implement destroy and reserve …
+
+[33mcommit f178c662dd20555d12c93c9f03d159e26baf8fb2[m
+Author: Tayyab <mrtayyabhanif@gmail.com>
+Date:   Mon Jul 7 14:20:06 2025 +0500
+
+    Add waitlist item management features: implement destroy and reserve methods in WaitListController, enhance waitlists view with action buttons, and update routes for item deletion and reservation.
+
+[33mcommit a570265387a65fcded233c59741c5596ff77a9ff[m
+Merge: 2c3c397 17bef91
+Author: Tayyab <mrtayyabhanif@gmail.com>
+Date:   Sat Jun 14 01:07:04 2025 +0500
+
+    Merge pull request #66 from RobustAgency/staging
+    
+    Refactor waitlists view in Blade template: simplify loading and empty…
+
+[33mcommit 17bef9183d3aabdb81a4e13f7a0d583fafacd1f5[m
+Author: Tayyab <mrtayyabhanif@gmail.com>
+Date:   Sat Jun 14 01:05:17 2025 +0500
+
+    Refactor waitlists view in Blade template: simplify loading and empty states, enhance table rendering logic, and improve data display for better user experience.
+
+[33mcommit 2c3c397c0f5a72390427bcc5264e6df227f89e55[m
+Merge: 7efd196 3884196
+Author: Tayyab <mrtayyabhanif@gmail.com>
+Date:   Sat Jun 14 00:45:19 2025 +0500
+
+    Merge pull request #65 from RobustAgency/staging
+    
+    Staging
+
+[33mcommit 38841969bc421ceb773c2ebc7a5ce4f000734cba[m
+Author: Tayyab <mrtayyabhanif@gmail.com>
+Date:   Sat Jun 14 00:38:36 2025 +0500
+
+    Refactor app layout in Blade template: streamline HTML structure and add missing @stack('scripts') directive for improved script management.
+
+[33mcommit 3b649e87f945ee28ad763c29d90f51c6819a35e4[m
+Author: Tayyab <mrtayyabhanif@gmail.com>
+Date:   Sat Jun 14 00:35:42 2025 +0500
+
+    Add Waitlists link to navigation menu and enhance waitlists view layout. Implement loading and empty states for better user experience.
+
+[33mcommit e8bafe33d38bae58c966eaaa13f38d731afb84cd[m
+Author: Tayyab <mrtayyabhanif@gmail.com>
+Date:   Sat Jun 14 00:30:55 2025 +0500
+
+    Refactor getAllWaitlists method in WaitListController to handle both JSON and view responses based on request type. Update route to name 'waitlists.index' for better clarity.
+
+[33mcommit fe8bd1cdd0063d32b2b818ac0ca7eddace5c58f5[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Thu Jun 12 12:31:00 2025 +0500
+
+    Add getAllWaitlists method to WaitListController for retrieving all waitlists with associated customer and product data. Implement waitlists relationship in Customer model. Update routes to include waitlists endpoint.
+
+[33mcommit 984ff6d3a9b8591269d858723fc8cfe721d496b5[m
+Merge: 9dd5682 bb5aadd
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Thu May 29 15:58:27 2025 +0500
+
+    Merge pull request #64 from RobustAgency/fix-scheduler-logic
+    
+    Optimize waitlist item reservation: add inventory check to prevent pr…
+
+[33mcommit bb5aadd11e7883c1c621ecef05e3a9d8c8bbe744[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Thu May 29 15:55:14 2025 +0500
+
+    Optimize waitlist item reservation: add inventory check to prevent processing when stock is unavailable and adjust scheduling frequency to every minute.
+
+[33mcommit 7efd196cb2bcde188a74bc5c8da1244082d4f40e[m
+Merge: 21a31b0 9dd5682
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Tue May 27 18:21:11 2025 +0500
+
+    Merge pull request #63 from RobustAgency/staging
+    
+    Refactor stock availability exception messages: standardize out-of-st…
+
+[33mcommit 9dd568267a80a4790e09e858b75b9442beb1b647[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 27 18:16:24 2025 +0500
+
+    Refactor stock availability exception messages: standardize out-of-stock messages in CreateDraftOrder and ValidateDraftOrderInventory actions for clarity and consistency.
+
+[33mcommit 21a31b0fb00cb2594bd8e895a606806d4abd42b8[m
+Merge: 3d133fa b5a9c43
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Tue May 27 17:14:55 2025 +0500
+
+    Merge pull request #62 from RobustAgency/staging
+    
+    Staging
+
+[33mcommit b5a9c4332573f51ebc3cb7c18786c29c6d41e361[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 27 16:58:18 2025 +0500
+
+    Enhance logging for waitlist item reservation: update log messages to provide clearer context during the reservation process in console.php.
+
+[33mcommit 2dd0498bfb1cdf313d4222c26805e64be865efc0[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 27 16:49:12 2025 +0500
+
+    Refactor waitlist item reservation logic: remove waitlist deletion from ReserveWaitListItems action and re-enable scheduled task in console.php for reserving waitlist items.
+
+[33mcommit 3d133fa811244b693eb377330449f5f8cece6596[m
+Merge: 31080d8 b05c915
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Tue May 27 10:54:04 2025 +0500
+
+    Merge pull request #61 from RobustAgency/staging
+    
+    Staging
+
+[33mcommit b05c915058abba3991c34841391bc1b224040fa3[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Mon May 26 19:19:37 2025 +0500
+
+    Update error message for expired reserve timer in addProductFromFacebookToWishlist method
+
+[33mcommit e6fee12f7877e41d3e794492df8e070ec8f90620[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Mon May 26 19:13:12 2025 +0500
+
+    Handle expired reserve timer in addProductFromFacebookToWishlist method, returning a user-friendly error message instead of throwing an exception.
+
+[33mcommit d9ebe1f76207f9d588933e1c700001968dc3d142[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Mon May 26 19:05:02 2025 +0500
+
+    Add expiration check for draft orders in addProductFromFacebookToWishlist method
+
+[33mcommit 32b1b06856034844a32c4c80c7a5daddfbe82b68[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Fri May 23 16:38:39 2025 +0500
+
+    Comment out the scheduled task for reserving waitlist items in console.php
+
+[33mcommit ac1bb9e209fbe61b601e09de0151c34e1a0d949e[m
+Merge: 8577d1b 8702931
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Wed May 21 11:38:44 2025 +0500
+
+    Merge pull request #60 from RobustAgency/merge-waitlist
+    
+    Merge waitlist
+
+[33mcommit 87029319684d6dc70c909e54502a9b3cc872f254[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed May 21 11:36:11 2025 +0500
+
+    Remove eligibility check for adding products to the waitlist in WaitListController, simplifying the addProductFromFacebookToWishlist method. This change prepares for a more inclusive waitlist functionality.
+
+[33mcommit 17e7252bf64b247fe83de7b723100d9bebc3d67e[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 20 18:55:32 2025 +0500
+
+    Remove GetCustomerInfo and ProcessWaitListItemReservation actions, and add ReserveWaitListItems action to streamline waitlist item reservation process. Update WaitListController to remove deprecated reserve product method and adjust API routes accordingly. Add scheduled task for reserving waitlist items. Clean up related tests.
+
+[33mcommit 8577d1be70d2fe606acd858f9010191e01caf0cd[m
+Merge: 368acd3 47c029d
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Tue May 20 18:51:33 2025 +0500
+
+    Merge pull request #59 from RobustAgency/merge-waitlist
+    
+    Add getProducts method to Shopify Client and implement index method i…
+
+[33mcommit 47c029d3bcb2d01c65fad903d420ae42bfc384b1[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 20 18:00:26 2025 +0500
+
+    Add getProducts method to Shopify Client and implement index method in WaitListController to retrieve waitlist items with product details. Update API routes to include customer-specific waitlist retrieval.
+
+[33mcommit 368acd3942121953137a6b4ea29a93436dcf7f27[m
+Merge: 03b2719 06ce67b
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Tue May 20 16:12:08 2025 +0500
+
+    Merge pull request #58 from RobustAgency/merge-waitlist
+    
+    Merge waitlist
+
+[33mcommit 06ce67be28b73b09baf0fa6abddbca96df4631f9[m
+Merge: 03b2719 eb33a93
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 20 16:07:22 2025 +0500
+
+    Merge branch 'wishlist' into merge-waitlist
+
+[33mcommit 31080d867648c1443fcfb1a9ee7b693ac7729606[m
+Merge: 202a44e 03b2719
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Thu May 15 10:27:40 2025 +0500
+
+    Merge pull request #57 from RobustAgency/staging
+    
+    Refine stock availability checks in ValidateDraftOrderInventory to in…
+
+[33mcommit 03b2719d55a21918cf764d8aa4e21951fa0ebed2[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed May 14 12:26:30 2025 +0500
+
+    Refine stock availability checks in ValidateDraftOrderInventory to include a condition for single line items, ensuring accurate exception handling for out-of-stock products. Update DraftOrderController to maintain consistent JSON response structure for StockAvailabilityException.
+
+[33mcommit 202a44e08582e1a23095c684fc35874067a35ee5[m
+Merge: e47caf2 d8c4d3d
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Mon May 12 18:42:45 2025 +0500
+
+    Merge pull request #56 from RobustAgency/staging
+    
+    Enhance inventory validation in ValidateDraftOrderInventory by adding…
+
+[33mcommit d8c4d3d908f8a5f3c91ddfec911545205d850855[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Mon May 12 18:42:02 2025 +0500
+
+    Enhance inventory validation in ValidateDraftOrderInventory by adding stock availability checks for variants, ensuring exceptions are thrown for out-of-stock products during order processing.
+
+[33mcommit e47caf2343f23bd9f4a308dc8a8cb2940c34ecbf[m
+Merge: fbff2fe 6ecacb7
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Mon May 12 18:20:58 2025 +0500
+
+    Merge pull request #55 from RobustAgency/staging
+    
+    Add detailed logging for variant ID comparisons in ValidateDraftOrder…
+
+[33mcommit 6ecacb70b9773a6c56c228f4c135d9a065ea2d25[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Mon May 12 18:20:27 2025 +0500
+
+    Add detailed logging for variant ID comparisons in ValidateDraftOrderInventory to improve debugging of inventory validation process.
+
+[33mcommit fbff2febf2856015f6f977f1e2de17ce07696a47[m
+Merge: 0753942 f403693
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Mon May 12 18:15:05 2025 +0500
+
+    Merge pull request #54 from RobustAgency/staging
+    
+    Add logging for current and requested quantities in ValidateDraftOrde…
+
+[33mcommit f403693161b0f6cd8422ebddca22e3e7ee111bb8[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Mon May 12 18:12:08 2025 +0500
+
+    Add logging for current and requested quantities in ValidateDraftOrderInventory to enhance debugging of inventory validation process.
+
+[33mcommit 075394259a94592983a7e515ed2e1470c7e80235[m
+Merge: 0c54fe8 28003fb
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Mon May 12 16:31:13 2025 +0500
+
+    Merge pull request #53 from RobustAgency/staging
+    
+    Staging
+
+[33mcommit 28003fbd676712f1b23bcb3dcc0cb7a14c0b6a57[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Fri May 9 18:04:50 2025 +0500
+
+    Improve inventory validation logic in ValidateDraftOrderInventory by ensuring the 'add' key is checked with isset before calculating requested quantity, enhancing robustness of stock checks.
+
+[33mcommit a427f63a6215cf038fe91e0d0875b34aa55a57a4[m
+Merge: a56002b ff0069c
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Fri May 9 13:20:51 2025 +0500
+
+    Merge pull request #52 from RobustAgency/bugs-fixes
+    
+    Refine inventory validation logic in ValidateDraftOrderInventory and …
+
+[33mcommit ff0069c9812505a01c00b8384fa5ddf5376c8eeb[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Fri May 9 13:20:10 2025 +0500
+
+    Refine inventory validation logic in ValidateDraftOrderInventory and UpdateDraftOrder to ensure accurate stock checks and exception handling for expired timers.
+
+[33mcommit 0c54fe82b754808556f88191e6a573a3e134b8bb[m
+Merge: 4c1199a a56002b
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Wed May 7 18:36:12 2025 +0500
+
+    Merge pull request #51 from RobustAgency/staging
+    
+    Staging
+
+[33mcommit a56002b20c43c188fd5ac25c6eda47168703a0db[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed May 7 18:31:27 2025 +0500
+
+    Fix expiration check logic in UpdateDraftOrder to ensure proper exception handling for expired timers by simplifying the condition for throwing an exception.
+
+[33mcommit ba28cea65d57b4cf742a3e25701c31cb8b362c4c[m
+Merge: a81c17e 4c1199a
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Wed May 7 18:15:41 2025 +0500
+
+    Merge pull request #50 from RobustAgency/main
+    
+    Main in to staging
+
+[33mcommit 4c1199a73d2a8f02c2ec86c1857f1dfafb6fb0e5[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed May 7 18:14:47 2025 +0500
+
+    Refactor error response handling in DraftOrderController to remove status code from StockAvailabilityException response, ensuring consistent JSON structure.
+
+[33mcommit 88fbc0721f20efe3995313f22e5a6b7e555b0963[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed May 7 16:50:16 2025 +0500
+
+    Enhance logging in draft order handling and update customer ID format in DatabaseSeeder. Added debug information for smart cart tag checks and draft order updates, while ensuring customer IDs are formatted correctly in the seeder.
+
+[33mcommit ab95d93fb692750d25f46561c6bc67a26d792e42[m
+Merge: d97c89a a81c17e
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Wed May 7 12:35:28 2025 +0500
+
+    Merge pull request #49 from RobustAgency/staging
+    
+    Staging
+
+[33mcommit a81c17e18f4176f81d1ebf7fd50d2c59c43e1bd5[m
+Merge: 4110e0a b3857e4
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 6 18:06:31 2025 +0500
+
+    Merge branch 'staging' of github.com:RobustAgency/smart_cart into staging
+
+[33mcommit 4110e0a870a035c0de51e28ff6e066ab8b4d2308[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Tue May 6 18:06:25 2025 +0500
+
+    Refine stock availability check in ValidateDraftOrderInventory to ensure accurate comparison of requested and existing quantities
+
+[33mcommit d97c89a1842d27a93861bf4cd389dd29641825e9[m
+Merge: 148c41b b3857e4
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Tue May 6 09:43:40 2025 +0500
+
+    Merge pull request #48 from RobustAgency/staging
+    
+    Staging
+
+[33mcommit b3857e410055bd7a39ab8c3e8748dcc4f04f62e1[m
+Merge: a183715 148c41b
+Author: Afaq Ahmad <96046399+afaqahmad0051@users.noreply.github.com>
+Date:   Tue May 6 09:41:18 2025 +0500
+
+    Merge branch 'main' into staging
+
+[33mcommit a183715a614844401893dbee9ab4ece7bd275e76[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Fri May 2 11:03:30 2025 +0500
+
+    Fix expiration check logic in UpdateDraftOrder to ensure proper exception handling for expired timers
+
+[33mcommit c06b20d3221159619dc45c9608b2303dc48ac6f3[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Fri May 2 10:50:04 2025 +0500
+
+    Update exception message for expired timer and remove unused dependency in DraftOrderUpdateHandler
+
+[33mcommit 5c335088a5ae9b04da4f7e4305aaaed303f953b7[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Fri May 2 10:48:24 2025 +0500
+
+    Comment out updateDraftOrderReserveTime execution in handle method
+
+[33mcommit 510a1d58caf85f7b0854cddde14c29b7c18ba0bc[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed Apr 30 18:13:15 2025 +0500
+
+    Remove debug logging from createDraftOrder method
+
+[33mcommit 19a5a469cf0b4945445482ea9727f24cb02b2e98[m
+Merge: 0344971 a981be7
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed Apr 30 17:57:40 2025 +0500
+
+    Merge branch 'staging' of github.com:RobustAgency/smart_cart into staging
+
+[33mcommit 0344971d178cc654123cbaeec178e4488f5eaf9a[m
+Author: Afaq Ahmad <afaqa0051@gmail.com>
+Date:   Wed Apr 30 17:57:33 2025 +0500
+
+    Refactor UpdateDraftOrderReserveTime and DraftOrder handlers for improved clarity and efficiency
+
+[33mcommit a981be742ba56ba7793a98f39ebda0f2f19fed1b[m
+Author: M Awais Hanif <mawaishanif@hotmail.com>
+Date:   Wed Apr 30 13:00:55 2025 +0500
+
+    add story to clean up old deployments
